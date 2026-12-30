@@ -11,26 +11,26 @@
     font-family: var(--font-family-primary, system-ui, sans-serif);
 }
 .key-value-editor * { box-sizing: border-box; }
-.key-value-rows {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 545px), 1fr));
-    gap: 8px;
-}
-.key-value-editor .key-value-row {
-    min-width: 0;
-    margin: 0;
-    padding: 12px;
+.key-value-rows:not(:empty) {
     border: 1px solid var(--hairline-color, light-dark(#e4e7ec, #333));
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--kv-paper);
 }
-.key-value-row .kv-inputs {
+.key-value-editor .key-value-row {
     display: grid;
-    grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 24px;
-    gap: 10px;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 24px;
+    column-gap: 18px;
+    align-content: center;
+    margin: 0;
+    padding: 18px;
 }
+.key-value-row + .key-value-row { border-top: 1px solid var(--hairline-color, light-dark(#e4e7ec, #333)); }
+.key-value-row .kv-inputs { display: contents; }
 .key-value-editor .kv-control {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    justify-content: flex-end;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -48,7 +48,7 @@
     background-color: var(--kv-paper);
     color: var(--kv-ink);
     font: inherit;
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.4;
 }
 .key-value-editor .kv-inputs .kv-key, .key-value-editor .kv-control textarea {
@@ -91,17 +91,20 @@
 .key-value-editor .kv-control input[role=switch]:checked::before { transform: translateX(16px); }
 .key-value-editor .kv-help {
     display: flex;
+    grid-column: 1;
+    grid-row: 2;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 10px;
     margin-top: 5px;
     color: var(--kv-muted);
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 .key-value-editor .kv-help:empty { display: none; }
 .key-value-editor .kv-inputs > label {
+    align-self: end;
     width: auto;
     padding: 0;
     margin: 0;
@@ -117,6 +120,9 @@
 .key-value-editor .kv-help [role=alert] { color: var(--kv-danger); font-weight: 600; }
 .key-value-editor .kv-inputs .kv-control [aria-invalid=true] { border-color: var(--kv-danger); }
 .key-value-editor button[data-remove-config-row] {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
     position: relative;
     font: 16px/24px system-ui, sans-serif;
     width: 24px;
@@ -151,7 +157,9 @@
 }
 .key-value-editor button[data-add-config-row]:hover { border-color: currentColor; }
 @container (max-width: 540px) {
-    .key-value-row .kv-inputs { grid-template-columns: minmax(0, 1fr) 24px; gap: 9px; }
-    .kv-inputs button[data-remove-config-row] { grid-column: 2; grid-row: 1; }
-    .kv-control { grid-column: 1 / -1; }
+    .key-value-editor .key-value-row { grid-template-columns: minmax(0, 1fr) 24px; padding: 14px; }
+    .key-value-editor button[data-remove-config-row] { grid-column: 2; grid-row: 1; }
+    .key-value-editor .kv-inputs > label { align-self: center; }
+    .key-value-editor .kv-help { grid-column: 1 / -1; }
+    .key-value-editor .kv-control { grid-column: 1 / -1; grid-row: 3; margin-top: 9px; justify-content: start; }
 }
