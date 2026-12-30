@@ -1,11 +1,22 @@
 # django-key-value-widget
 
-Edit JSON objects in Django forms with autocomplete, type hints and write-only values. Each row represents one key and value.
+[![Tests](https://github.com/ArchiveBox/django-key-value-widget/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ArchiveBox/django-key-value-widget/actions/workflows/tests.yml)
+![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
+
+🗝️ Edit JSON objects in Django forms with autocomplete, type hints and write-only values. Each row represents one key and value. Pass your own options and choose which keys to mask.
 
 ![A Django session settings form with typed fields and a masked secret key](docs/images/settings.png)
 
 ```sh
 uv add git+https://github.com/ArchiveBox/django-key-value-widget.git
+```
+
+```mermaid
+flowchart LR
+    A["Stored JSON"] --> B["Editable rows"]
+    C["Field metadata"] --> B
+    B --> D["Django JSONField"]
 ```
 
 Add `"django_key_value_widget"` to `INSTALLED_APPS` and include `{{ form.media }}` in your template.

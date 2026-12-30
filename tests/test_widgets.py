@@ -118,3 +118,30 @@ def test_prefixed_json_field(live_server):
         with page.expect_response(live_server.url + "/uploads/") as response:
             page.get_by_role("button", name="Save").click()
         assert response.value.json() == {**original, "FILE_UPLOAD_MAX_MEMORY_SIZE": settings.FILE_UPLOAD_MAX_MEMORY_SIZE}
+
+
+def test_config_widget_reuses_schema_markup_without_reusing_values():
+    widget = KeyValueWidget(options=OPTIONS, excluded_keys=frozenset({"SESSION_COOKIE_NAME"}))
+    first = widget.render("first", {"SESSION_COOKIE_AGE": 31})
+    second = widget.render("second", {"SESSION_COOKIE_AGE": 47, "SESSION_COOKIE_NAME": "sessionid"})
+    assert 'id="first_rows"' in first
+    assert 'id="second_rows"' in second
+    assert 'value="47"' in second
+    assert 'value="31"' not in second
+    assert "SESSION_COOKIE_NAME" not in second
+    assert '"minimum": 0' in second
+    assert '"enum": ["Strict", "Lax", "None"]' in second
+
+
+def test_key_value_widget_accepts_common_boolean_spellings(live_server):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        for raw, expected in (("True", True), ("false", False), ("1", True), ("0", False)):
+            page.goto(live_server.url)
+            page.locator(".kv-value").nth(3).fill(raw)
+            with page.expect_response(live_server.url + "/") as response:
+                page.get_by_role("button", name="Save").click()
+            assert response.value.status == 200
+            assert response.value.json()["SESSION_COOKIE_SECURE"] is expected
+        browser.close()
