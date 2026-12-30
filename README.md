@@ -4,9 +4,9 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🗝️ Edit a JSON object as key-value rows in a Django form. Users can add, change and remove entries without typing JSON syntax.
+🗝️ Edit a JSON object as key-value rows in a Django form. Edit values by name, remove a setting or choose **+ Add row** to enter a custom key.
 
-An optional JSON Schema turns values into switches, dropdowns, sliders and masked inputs.
+JSON Schema supplies readable labels, descriptions, defaults and controls such as switches, dropdowns and sliders. The original key appears under each saved setting.
 
 ![A Django session settings form with typed fields and a masked secret key](docs/images/settings.png)
 
@@ -30,7 +30,21 @@ An optional JSON Schema turns values into switches, dropdowns, sliders and maske
 
 
    class SettingsForm(forms.Form):
-       config = forms.JSONField(widget=KeyValueWidget())
+       config = forms.JSONField(
+           initial={"SESSION_COOKIE_SECURE": True},
+           widget=KeyValueWidget(
+               schema={
+                   "properties": {
+                       "SESSION_COOKIE_SECURE": {
+                           "title": "Secure cookie",
+                           "description": "Send the cookie over HTTPS only.",
+                           "type": "boolean",
+                           "default": False,
+                       },
+                   }
+               }
+           ),
+       )
    ```
 
 4. **Form template**

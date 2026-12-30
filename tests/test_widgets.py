@@ -104,6 +104,11 @@ def test_session_settings(live_server):
         page.goto(live_server.url)
         assert settings.SECRET_KEY not in page.content()
         expect(page.locator("input[type=password]")).to_have_value("")
+        expect(page.locator(".kv-key:visible")).to_have_count(0)
+        lifetime = page.locator(".key-value-row").nth(1)
+        expect(lifetime.locator("label")).to_have_text("Session lifetime")
+        expect(lifetime.locator(".kv-help code")).to_have_text(["SESSION_COOKIE_AGE", "Default: 1209600"])
+        expect(lifetime.locator(".kv-help")).to_have_text("Lifetime in seconds.SESSION_COOKIE_AGEDefault: 1209600")
         age = page.locator(".kv-value").nth(1)
         expect(age).to_have_value(str(settings.SESSION_COOKIE_AGE))
         expect(age).to_have_attribute("type", "number")
@@ -123,13 +128,14 @@ def test_session_settings(live_server):
         page.locator("input[type=range]").fill("86400")
         expect(age).to_have_value("86400")
         expect(age).to_have_attribute("title", "")
-        same_site = page.locator(".kv-value").nth(2)
+        page.locator("[data-add-config-row]").click()
         # Reassign a custom value to an enum and preserve invalid input until corrected.
-        page.locator(".kv-key").nth(2).fill("COOKIE_POLICY")
-        page.locator(".kv-value").nth(2).fill("Always")
-        page.locator(".kv-key").nth(2).fill("SESSION_COOKIE_SAMESITE")
-        expect(same_site).to_have_attribute("title", "Must be one of: Strict, Lax, None")
-        same_site.select_option("Strict")
+        page.locator(".kv-key").last.fill("COOKIE_POLICY")
+        page.locator(".kv-value").last.fill("Always")
+        page.locator(".kv-key").last.fill("SESSION_COOKIE_SAMESITE")
+        expect(page.locator(".kv-value").last).to_have_attribute("title", "Must be one of: Strict, Lax, None")
+        page.locator("[data-remove-config-row]").last.click()
+        page.locator(".kv-value").nth(2).select_option("Strict")
         reset = page.locator(".key-value-row").nth(5)
         reset.locator("select").select_option(label="hours")
         expect(reset.locator("input[type=number]")).to_have_value("72")
@@ -137,15 +143,14 @@ def test_session_settings(live_server):
         memory = page.locator(".key-value-row").nth(6)
         memory.locator("select").select_option(label="MiB")
         memory.locator("input[type=number]").fill("8")
-        page.locator("[data-add-config-row]").click()
-        expect(page.locator(".kv-key").last).to_be_focused()
-        page.locator(".kv-key").last.fill("SESSION_SAVE_EVERY_REQUEST")
-        page.locator(".kv-value").last.fill("true")
-        page.locator("[data-remove-config-row]").nth(len(PROPERTIES)).click()
         # Show the same settings after correcting the lifetime and choosing display units.
         page.set_viewport_size({"width": 920, "height": 750})
         page.get_by_role("heading").click()
         page.screenshot(path=images / "units.png", full_page=True)
+        page.locator("[data-add-config-row]").click()
+        expect(page.locator(".kv-key").last).to_be_focused()
+        page.locator(".kv-key").last.fill("SESSION_SAVE_EVERY_REQUEST")
+        page.locator(".kv-value").last.fill("true")
         with page.expect_response(live_server.url + "/") as response:
             page.get_by_role("button", name="Save").click()
         assert response.value.json() == {
@@ -179,7 +184,9 @@ def test_prefixed_json_field(live_server):
         editor.evaluate("editor => editor.setConfigRow('FILE_UPLOAD_TEMP_DIR', '/tmp')")
         expect(page.locator(".kv-value").last).to_have_value("/tmp")
         editor.evaluate("editor => editor.setConfigRow('FILE_UPLOAD_TEMP_DIR', '')")
-        expect(page.locator(".kv-key")).to_have_count(4)
+        expect(page.locator(".kv-key")).to_have_count(3)
+        expect(page.locator("label").first).to_have_text("File upload permissions")
+        page.locator("[data-add-config-row]").click()
         page.locator(".kv-key").last.fill("FILE_UPLOAD_MAX_MEMORY_SIZE")
         page.locator(".kv-value").last.fill(str(settings.FILE_UPLOAD_MAX_MEMORY_SIZE))
         with page.expect_response(live_server.url + "/uploads/") as response:
@@ -206,12 +213,30 @@ def test_key_value_widget_accepts_common_boolean_spellings(live_server):
         page = browser.new_page()
         for raw, expected in (("True", True), ("false", False), ("1", True), ("0", False)):
             page.goto(live_server.url)
-            page.locator(".kv-key").nth(3).fill("CUSTOM")
-            page.locator(".kv-value").nth(3).fill(raw)
-            page.locator(".kv-key").nth(3).fill("SESSION_COOKIE_SECURE")
+            page.locator("[data-remove-config-row]").nth(3).click()
+            page.locator("[data-add-config-row]").click()
+            page.locator(".kv-key").last.fill("CUSTOM")
+            page.locator(".kv-value").last.fill(raw)
+            page.locator(".kv-key").last.fill("SESSION_COOKIE_SECURE")
             expect(page.get_by_role("switch")).to_be_checked(checked=expected)
             with page.expect_response(live_server.url + "/") as response:
                 page.get_by_role("button", name="Save").click()
             assert response.value.status == 200
             assert response.value.json()["SESSION_COOKIE_SECURE"] is expected
+        browser.close()
+
+
+def test_replace_values(live_server):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.goto(live_server.url)
+        editor = page.locator(".key-value-editor")
+        editor.evaluate("editor => editor.replaceValues({SECRET_KEY: '', SESSION_COOKIE_SECURE: true, ' upload_path ': '/tmp'})")
+        expect(editor.locator(".kv-key:visible")).to_have_count(0)
+        expect(editor.locator("label")).to_have_text(["Secret key", "Secure cookie", "Upload path"])
+        expect(page.get_by_role("switch", name="Secure cookie")).to_be_checked()
+        with page.expect_response(live_server.url + "/") as response:
+            page.get_by_role("button", name="Save").click()
+        assert response.value.json() == {"SESSION_COOKIE_SECURE": True, " upload_path ": "/tmp"}
         browser.close()

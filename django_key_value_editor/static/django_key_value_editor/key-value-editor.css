@@ -96,9 +96,19 @@
     overflow-wrap: anywhere;
 }
 .key-value-editor .kv-help:empty { display: none; }
-.key-value-editor .kv-help strong { color: var(--kv-ink); }
+.key-value-editor .kv-inputs > label {
+    align-self: center;
+    width: auto;
+    padding: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.key-value-editor .kv-inputs > label strong {
+    color: var(--kv-ink);
+    font: 600 15px/1.4 system-ui, sans-serif;
+}
 .key-value-editor .kv-help code {
-    color: var(--kv-muted); font: inherit; background: light-dark(#e8eef6, #29374a);
+    color: var(--kv-muted); font: 12px/1.5 ui-monospace, monospace; background: light-dark(#e8eef6, #29374a);
     border-radius: 4px; padding: 0 5px;
 }
 .key-value-editor .kv-help a { color: var(--kv-accent); text-decoration: underline; }

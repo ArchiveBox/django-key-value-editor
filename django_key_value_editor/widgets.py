@@ -91,11 +91,9 @@ class KeyValueWidget(forms.Widget):
             val_str = json.dumps(val) if not isinstance(val, str) else val
             html += self._render_row(widget_id, key, val_str, original_json=json.dumps(val))
 
-        # Always add one empty row for new entries
-        html += self._render_row(widget_id, "", "")
-
         html += f'''
             </div>
+            <template>{self._render_row(widget_id, "", "")}</template>
             <button type="button" data-add-config-row>+ Add row</button>
             <input type="hidden" name="{self._escape(name)}" id="{widget_id}" value="">
             {self.config_options_script}
@@ -123,7 +121,7 @@ class KeyValueWidget(forms.Widget):
         return f'''
             <div class="key-value-row"{original_attr}>
                 <div class="kv-inputs">
-                    <input type="text" class="kv-key" value="{self._escape(key)}" placeholder="Key" aria-label="Key" list="{widget_id}_keys">
+                    <input type="{"hidden" if original_json is not None else "text"}" class="kv-key" value="{self._escape(key)}" placeholder="Key" aria-label="Key" list="{widget_id}_keys">
                     <div class="kv-control">
                         <input type="{input_type}" class="kv-value" aria-label="Value" value="{rendered_value}" placeholder="{self._escape(placeholder)}"{extra_attrs}>
                     </div>
