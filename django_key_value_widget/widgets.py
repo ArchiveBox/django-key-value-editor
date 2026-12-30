@@ -21,6 +21,8 @@ class ConfigOption(TypedDict, total=False):
 class KeyValueWidget(forms.Widget):
     """Edit a JSON object as key-value rows with optional field metadata."""
 
+    lazy_options = False
+
     class Media:
         css: ClassVar = {"all": ["django_key_value_widget/key-value-editor.css"]}
         js: ClassVar = [forms.Script("django_key_value_widget/key-value-editor.js", defer=True)]
@@ -36,6 +38,10 @@ class KeyValueWidget(forms.Widget):
         super().__init__(attrs)
         self.excluded_keys = excluded_keys
         self.is_sensitive = is_sensitive
+        self.datalist_options, self.config_options_script = self.render_options(options, excluded_keys)
+
+    @classmethod
+    def render_options(cls, options, excluded_keys):
         # Django copies a declared widget for each form. Render public metadata
         # once here and leave IDs, values and stored secrets to render().
         visible = {
@@ -43,11 +49,11 @@ class KeyValueWidget(forms.Widget):
             for key, opt in (options or {}).items()
             if key.upper() not in excluded_keys
         }
-        self.datalist_options = "\n".join(
-            f'<option value="{self._escape(key)}">{self._escape(opt.get("description", "")[:60] or opt.get("type", ""))}</option>'
+        datalist_options = "\n".join(
+            f'<option value="{cls._escape(key)}">{cls._escape(opt.get("description", "")[:60] or opt.get("type", ""))}</option>'
             for key, opt in sorted(visible.items())
         )
-        self.config_options_script = json_script(visible)
+        return datalist_options, json_script(visible)
 
     def _parse_value(self, value: object) -> dict[str, object]:
         # Parse JSON value to dict
@@ -78,9 +84,9 @@ class KeyValueWidget(forms.Widget):
         # it is opening the native suggestions for a newly added row.
         html = f'''
         <div id="{widget_id}_container" class="key-value-editor" style="width: 100%; max-width: none;">
-            <datalist id="{widget_id}_keys">
+            {"<noscript>" if self.lazy_options else ""}<datalist id="{widget_id}_keys">
                 {self.datalist_options}
-            </datalist>
+            </datalist>{"</noscript>" if self.lazy_options else ""}
             <div id="{widget_id}_rows" class="key-value-rows">
         '''
 

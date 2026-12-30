@@ -20,7 +20,8 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
             return null;
         }
 
-        return Object.hasOwn(configMeta, key) ? configMeta[key] : null;
+        const meta = Object.hasOwn(configMeta, key) ? configMeta[key] : null;
+        return editor.getMetaForKey ? editor.getMetaForKey(key, meta) : meta;
     }
 
     function describeMeta(meta) {
@@ -81,6 +82,8 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
     }
 
     function parseTypedValue(raw, typeName, meta) {
+        const validation = meta?.validate?.(raw, typeName);
+        if (validation) return validation;
         var numberValue;
         var parsed;
 
@@ -212,7 +215,7 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
 
         var meta = getMetaForKey(key);
         if (meta) {
-            help.textContent = [describeMeta(meta), getExampleInput(meta)].filter(Boolean).join(' ');
+            help.textContent = [describeMeta(meta) + (meta.extra || ''), meta.example || getExampleInput(meta)].filter(Boolean).join(' ');
         } else {
             help.textContent = 'Custom key';
         }
@@ -450,6 +453,16 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         if (event.target.closest('[data-add-config-row]')) addKeyValueRow();
     });
 
+
+    // Native autocomplete needs its options only when someone edits a key.
+    // The same datalist is already in the document when scripting is disabled.
+    if (editor.querySelector('noscript')) editor.addEventListener('focusin', function loadOptions(event) {
+        if (!event.target.matches('.kv-key')) return;
+        const source = editor.querySelector('noscript');
+        source.insertAdjacentHTML('afterend', source.textContent);
+        source.remove();
+        editor.removeEventListener('focusin', loadOptions);
+    });
 
     window.addEventListener('hashchange', focusConfigKeyFromHash);
 
