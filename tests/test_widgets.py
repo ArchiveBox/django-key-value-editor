@@ -10,13 +10,50 @@ from playwright.sync_api import expect, sync_playwright
 
 from django_key_value_widget.widgets import KeyValueWidget, restore_masked_config_values
 
-OPTIONS = {
-    "SESSION_COOKIE_NAME": {"type": "string", "description": "Cookie name.", "pattern": "^[a-zA-Z0-9_]+$"},
-    "SESSION_COOKIE_AGE": {"type": "integer", "description": "Lifetime in seconds.", "minimum": 0},
-    "SESSION_COOKIE_SAMESITE": {"type": "string", "enum": ["Strict", "Lax", "None"]},
-    "SESSION_COOKIE_SECURE": {"type": "boolean", "description": "Send the cookie over HTTPS only."},
-    "SECRET_KEY": {"type": "string", "description": "Signs session data."},
+PROPERTIES = {
+    "SESSION_COOKIE_NAME": {
+        "type": "string",
+        "title": "Cookie name",
+        "examples": ["sessionid"],
+        "description": "Name sent to the browser.",
+        "docs_url": "https://docs.djangoproject.com/en/5.2/ref/settings/#session-cookie-name",
+        "pattern": "^[a-zA-Z0-9_]+$",
+    },
+    "SESSION_COOKIE_AGE": {
+        "type": "integer",
+        "title": "Session lifetime",
+        "description": "Lifetime in seconds.",
+        "minimum": 0,
+        "maximum": 2592000,
+        "multipleOf": 1,
+        "default": 1209600,
+    },
+    "SESSION_COOKIE_SAMESITE": {"title": "SameSite policy", "type": "string", "default": "Lax", "enum": ["Strict", "Lax", "None"]},
+    "SESSION_COOKIE_SECURE": {
+        "title": "Secure cookie",
+        "default": False,
+        "type": "boolean",
+        "description": "Send the cookie over HTTPS only.",
+    },
+    "SECRET_KEY": {
+        "type": "string",
+        "title": "Secret key",
+        "description": "Signs session data.",
+        "writeOnly": True,
+        "examples": [settings.SECRET_KEY],
+        "default": settings.SECRET_KEY,
+    },
+    "PASSWORD_RESET_TIMEOUT": {"type": "integer", "title": "Reset link expires after", "unit": "s", "default": 259200},
+    "FILE_UPLOAD_MAX_MEMORY_SIZE": {"type": "integer", "title": "Memory limit", "unit": "B", "default": 2621440},
+    "LANGUAGES_BIDI": {
+        "type": "array",
+        "title": "Right-to-left languages",
+        "items": {"enum": sorted({*settings.LANGUAGES_BIDI, "ku", "ps"})},
+    },
 }
+
+
+SCHEMA = {"type": "object", "properties": PROPERTIES}
 
 
 def is_sensitive(key):
@@ -24,14 +61,14 @@ def is_sensitive(key):
 
 
 class SessionForm(forms.Form):
-    config = forms.JSONField(widget=KeyValueWidget(options=OPTIONS, is_sensitive=is_sensitive))
+    config = forms.JSONField(widget=KeyValueWidget(schema=SCHEMA))
 
 
 def sessions(request, prefix=None):
     saved = (
         {"FILE_UPLOAD_PERMISSIONS": "0644", "DATA_UPLOAD_MAX_MEMORY_SIZE": 9007199254740993}
         if prefix
-        else {key: getattr(settings, key) for key in OPTIONS}
+        else {key: getattr(settings, key) for key in PROPERTIES}
     )
     form = SessionForm(request.POST or None, prefix=prefix, initial={"config": saved})
     if form.is_valid():
@@ -42,14 +79,14 @@ def sessions(request, prefix=None):
     template = Template("""
         <!doctype html>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Session settings</title>
+        <title>Django settings</title>
         <style>
             body { font: 16px system-ui; margin: 24px; color: #233548; }
             h1 { font-size: 22px; margin: 0 0 18px; }
             button[type=submit] { background: #417690; color: white; border: 0; border-radius: 4px; padding: 6px 16px; }
         </style>
         {{ form.media }}
-        <h1>Session settings</h1>
+        <h1>Django settings</h1>
         <form method="post">{% csrf_token %}{{ form.config }}<p><button type="submit">Save</button></p></form>
     """)
     return HttpResponse(template.render(RequestContext(request, {"form": form})))
@@ -69,6 +106,13 @@ def test_session_settings(live_server):
         expect(page.locator("input[type=password]")).to_have_value("")
         age = page.locator(".kv-value").nth(1)
         expect(age).to_have_value(str(settings.SESSION_COOKIE_AGE))
+        expect(age).to_have_attribute("type", "number")
+        expect(page.locator("input[type=range]")).to_have_value(str(settings.SESSION_COOKIE_AGE))
+        expect(page.get_by_role("link", name="Documentation")).to_have_attribute("href", PROPERTIES["SESSION_COOKIE_NAME"]["docs_url"])
+        expect(page.locator(".kv-value").first).to_have_attribute("placeholder", "sessionid")
+        page.get_by_role("switch").check()
+        page.get_by_role("listbox").select_option(["ar", "he"])
+        page.get_by_role("heading").click()
         page.screenshot(path=images / "settings.png", full_page=True)
         age.fill("-1")
         age.blur()
@@ -76,18 +120,28 @@ def test_session_settings(live_server):
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.locator("body").evaluate("body => body.scrollWidth <= body.clientWidth")
         page.screenshot(path=images / "mobile.png", full_page=True)
-        age.fill("86400")
+        page.locator("input[type=range]").fill("86400")
+        expect(age).to_have_value("86400")
         expect(age).to_have_attribute("title", "")
         same_site = page.locator(".kv-value").nth(2)
-        same_site.fill("Always")
+        # Reassign a custom value to an enum and preserve invalid input until corrected.
+        page.locator(".kv-key").nth(2).fill("COOKIE_POLICY")
+        page.locator(".kv-value").nth(2).fill("Always")
+        page.locator(".kv-key").nth(2).fill("SESSION_COOKIE_SAMESITE")
         expect(same_site).to_have_attribute("title", "Must be one of: Strict, Lax, None")
-        same_site.fill("Strict")
-        page.locator(".kv-value").nth(3).fill("True")
+        same_site.select_option("Strict")
+        reset = page.locator(".key-value-row").nth(5)
+        reset.locator("select").select_option(label="hours")
+        expect(reset.locator("input[type=number]")).to_have_value("72")
+        reset.locator("input[type=number]").fill("24")
+        memory = page.locator(".key-value-row").nth(6)
+        memory.locator("select").select_option(label="MiB")
+        memory.locator("input[type=number]").fill("8")
         page.locator("[data-add-config-row]").click()
         expect(page.locator(".kv-key").last).to_be_focused()
         page.locator(".kv-key").last.fill("SESSION_SAVE_EVERY_REQUEST")
         page.locator(".kv-value").last.fill("true")
-        page.locator("[data-remove-config-row]").nth(5).click()
+        page.locator("[data-remove-config-row]").nth(len(PROPERTIES)).click()
         with page.expect_response(live_server.url + "/") as response:
             page.get_by_role("button", name="Save").click()
         assert response.value.json() == {
@@ -96,6 +150,9 @@ def test_session_settings(live_server):
             "SESSION_COOKIE_SAMESITE": "Strict",
             "SESSION_COOKIE_SECURE": True,
             "SESSION_SAVE_EVERY_REQUEST": True,
+            "LANGUAGES_BIDI": ["ar", "he"],
+            "PASSWORD_RESET_TIMEOUT": 86400,
+            "FILE_UPLOAD_MAX_MEMORY_SIZE": 8388608,
         }
 
 
@@ -121,7 +178,7 @@ def test_prefixed_json_field(live_server):
 
 
 def test_config_widget_reuses_schema_markup_without_reusing_values():
-    widget = KeyValueWidget(options=OPTIONS, excluded_keys=frozenset({"SESSION_COOKIE_NAME"}))
+    widget = KeyValueWidget(schema=SCHEMA, excluded_keys=frozenset({"SESSION_COOKIE_NAME"}))
     first = widget.render("first", {"SESSION_COOKIE_AGE": 31})
     second = widget.render("second", {"SESSION_COOKIE_AGE": 47, "SESSION_COOKIE_NAME": "sessionid"})
     assert 'id="first_rows"' in first
@@ -139,7 +196,10 @@ def test_key_value_widget_accepts_common_boolean_spellings(live_server):
         page = browser.new_page()
         for raw, expected in (("True", True), ("false", False), ("1", True), ("0", False)):
             page.goto(live_server.url)
+            page.locator(".kv-key").nth(3).fill("CUSTOM")
             page.locator(".kv-value").nth(3).fill(raw)
+            page.locator(".kv-key").nth(3).fill("SESSION_COOKIE_SECURE")
+            expect(page.get_by_role("switch")).to_be_checked(checked=expected)
             with page.expect_response(live_server.url + "/") as response:
                 page.get_by_role("button", name="Save").click()
             assert response.value.status == 200

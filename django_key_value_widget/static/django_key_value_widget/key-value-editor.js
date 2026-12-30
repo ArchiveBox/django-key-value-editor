@@ -20,7 +20,12 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
             return null;
         }
 
-        const meta = Object.hasOwn(configMeta, key) ? configMeta[key] : null;
+        let meta = Object.hasOwn(configMeta, key) ? configMeta[key] : null;
+        if (meta?.anyOf) {
+            const types = meta.anyOf.flatMap(getTypes);
+            const concrete = meta.anyOf.filter(option => option.type !== 'null');
+            meta = {...(concrete.length === 1 ? concrete[0] : {}), ...meta, type: types};
+        }
         return editor.getMetaForKey ? editor.getMetaForKey(key, meta) : meta;
     }
 
@@ -200,165 +205,213 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         return row.dataset.rowId;
     }
 
-    function setRowHelp(row) {
-        var keyInput = row.querySelector('.kv-key');
-        var help = row.querySelector('.kv-help');
-        if (!keyInput || !help) {
-            return;
-        }
+    const units = {
+        s: [['ms', .001], ['seconds', 1], ['minutes', 60], ['hours', 3600], ['days', 86400]],
+        B: [['bytes', 1], ['KB', 1000], ['KiB', 1024], ['MB', 1e6], ['MiB', 1048576], ['GB', 1e9], ['GiB', 1073741824], ['TB', 1e12], ['TiB', 1099511627776]]
+    };
+    const tidy = number => Number(number.toPrecision(15));
 
-        var key = keyInput.value.trim();
-        if (!key) {
-            help.textContent = '';
-            return;
+    function readValue(input) {
+        if (input.type === 'checkbox') return String(input.checked);
+        if (input.multiple) {
+            return JSON.stringify(Array.from(input.selectedOptions, option => JSON.parse(option.dataset.json)));
         }
+        if (input.dataset.factor && input.value) return String(tidy(Number(input.value) * Number(input.dataset.factor)));
+        return input.value;
+    }
 
-        var meta = getMetaForKey(key);
-        if (meta) {
-            help.textContent = [describeMeta(meta) + (meta.extra || ''), meta.example || getExampleInput(meta)].filter(Boolean).join(' ');
-        } else {
+    function setRowHelp(row, key, meta) {
+        const help = row.querySelector('.kv-help');
+        help.id = widgetId + '_help_' + ensureRowId(row);
+        help.replaceChildren();
+        if (!key) return;
+        if (!meta) {
             help.textContent = 'Custom key';
+            return;
+        }
+        if (meta.title && meta.title !== key) {
+            const title = document.createElement('strong');
+            title.textContent = meta.title;
+            help.append(title);
+        }
+        const description = meta.description || (meta.title ? '' : describeMeta(meta));
+        if (description || meta.extra) help.append((description || '') + (meta.extra || ''));
+        if (meta.writeOnly) return;
+        if (meta.example) help.append(meta.example);
+        if (meta.default !== undefined) {
+            const value = document.createElement('code');
+            value.textContent = 'Default: ' + stringifyValue(meta.default);
+            help.append(value);
+        }
+        if (/^(https?:\/\/|\/(?![\/\\]))/i.test(meta.docs_url)) {
+            const link = document.createElement('a');
+            link.href = meta.docs_url;
+            link.rel = 'noopener';
+            link.target = '_blank';
+            link.textContent = 'Documentation';
+            help.append(link);
         }
     }
 
-    function configureValueInput(row) {
-        var keyInput = row.querySelector('.kv-key');
-        var valueInput = row.querySelector('.kv-value');
-        var datalist = row.querySelector('.kv-value-options');
-        if (!keyInput || !valueInput || !datalist) {
-            return;
-        }
-
-        var rowId = ensureRowId(row);
-        datalist.id = widgetId + '_value_options_' + rowId;
-
-        var meta = getMetaForKey(keyInput.value.trim());
-        var enumValues = Array.isArray(meta && meta.enum) ? meta.enum : [];
-        var types = getTypes(meta);
-        if (!enumValues.length && types.includes('boolean')) {
-            enumValues = ['True', 'False'];
-        }
-        if (enumValues.length) {
-            datalist.innerHTML = enumValues.map(function(enumValue) {
-                return '<option value="' + stringifyValue(enumValue).replace(/"/g, '&quot;') + '"></option>';
-            }).join('');
-            valueInput.setAttribute('list', datalist.id);
+    function configureValueInput(row, raw) {
+        const keyInput = row.querySelector('.kv-key');
+        const key = keyInput.value.trim();
+        const meta = getMetaForKey(key);
+        const controls = row.querySelector('.kv-control');
+        const previous = controls.querySelector('.kv-value');
+        const saved = previous.dataset.hadValue && keyInput.defaultValue === key;
+        const sensitive = meta?.writeOnly || (previous.dataset.sensitive && keyInput.defaultValue === key);
+        // A renamed password field must never reveal its typed value as ordinary text.
+        if (raw === undefined) raw = previous.type === 'password' && !sensitive ? '' : readValue(previous);
+        const types = getTypes(meta);
+        const multiple = types.includes('array');
+        const choices = multiple ? meta.items?.enum : meta?.enum;
+        const label = meta?.title || key || 'Value';
+        const example = meta?.examples?.[0] ?? meta?.default;
+        const input = document.createElement(sensitive ? 'input' : choices?.length ? 'select' :
+            multiple || types.includes('object') || raw.includes('\n') ? 'textarea' : 'input');
+        input.className = 'kv-value';
+        input.setAttribute('aria-label', label);
+        controls.replaceChildren(input);
+        setRowHelp(row, key, meta);
+        input.setAttribute('aria-describedby', row.querySelector('.kv-help').id);
+        keyInput.setCustomValidity(editor.hasAttribute('data-closed') && key && !Object.hasOwn(configMeta, key) ? 'Choose a listed key' : '');
+        if (sensitive) {
+            input.type = 'password';
+            input.autocomplete = 'off';
+            input.dataset.sensitive = '1';
+            if (saved) input.dataset.hadValue = '1';
+            input.placeholder = saved ? 'Leave blank to keep current value' : 'Value';
+            input.value = raw;
+        } else if (choices?.length) {
+            input.multiple = multiple;
+            const parsed = multiple ? parseValue(raw) : raw;
+            const selected = Array.isArray(parsed) ? parsed.map(stringifyValue) : [raw];
+            // Old choices can disappear from a schema. Keep them visible until
+            // the user explicitly chooses a replacement.
+            for (const value of [...choices, ...selected.filter(v => v && !choices.some(c => stringifyValue(c) === v))]) {
+                const text = stringifyValue(value);
+                const option = new Option(text, text, false, selected.includes(text));
+                option.dataset.json = JSON.stringify(value);
+                input.add(option);
+            }
+            if (!multiple) input.value = raw;
+            else input.size = Math.min(5, input.options.length);
+        } else if (types.includes('boolean') && !types.includes('string') && /^(true|false|1|0)?$/i.test(raw)) {
+            input.type = 'checkbox';
+            input.setAttribute('role', 'switch');
+            input.checked = /^(true|1)$/i.test(raw);
         } else {
-            datalist.innerHTML = '';
-            valueInput.removeAttribute('list');
+            input.placeholder = example !== undefined ? stringifyValue(example) : getExampleInput(meta) || 'Value';
+            if (input.tagName === 'TEXTAREA') {
+                input.rows = Math.max(2, Math.min(10, raw.split('\n').length));
+                input.spellcheck = false;
+            } else if ((types.includes('integer') || types.includes('number')) && !types.includes('string') &&
+                       (!raw || (Number.isFinite(Number(raw)) && !/\s/.test(raw)))) {
+                input.type = 'number';
+                const step = meta.multipleOf || (types.includes('integer') ? 1 : 'any');
+                input.step = step;
+                if (meta.minimum != null) input.min = meta.minimum;
+                if (meta.maximum != null) input.max = meta.maximum;
+                if (input.min && input.max && meta.maximum > meta.minimum) {
+                    const slider = document.createElement('input');
+                    slider.type = 'range';
+                    slider.min = input.min;
+                    slider.max = input.max;
+                    slider.step = step;
+                    slider.value = raw || meta.default || input.min;
+                    slider.setAttribute('aria-label', label + ' slider');
+                    controls.prepend(slider);
+                    slider.addEventListener('input', () => {
+                        input.value = tidy(Number(slider.value) / Number(input.dataset.factor || 1));
+                        input.dispatchEvent(new Event('input', {bubbles: true}));
+                    });
+                    input.addEventListener('input', () => { slider.value = readValue(input); });
+                }
+                const group = meta.unit === 'ms' ? units.s : Object.hasOwn(units, meta.unit) && units[meta.unit];
+                if (group) {
+                    const select = document.createElement('select');
+                    select.setAttribute('aria-label', label + ' unit');
+                    for (const [unit, scale] of group) {
+                        const factor = scale / (meta.unit === 'ms' ? .001 : 1);
+                        select.add(new Option(unit, factor, false, factor === 1));
+                    }
+                    // Changing the display unit alone must not edit the stored value.
+                    select.addEventListener('change', () => {
+                        const value = readValue(input);
+                        const factor = Number(select.value);
+                        input.dataset.factor = factor;
+                        input.step = step === 'any' ? step : tidy(step / factor);
+                        if (meta.minimum != null) input.min = tidy(meta.minimum / factor);
+                        if (meta.maximum != null) input.max = tidy(meta.maximum / factor);
+                        if (value !== '') input.value = tidy(Number(value) / factor);
+                    });
+                    controls.append(select);
+                }
+            }
+            input.value = raw;
         }
     }
 
     function setValueValidationState(input, state, message) {
-        if (!input) {
-            return;
-        }
-
-        if (state === 'valid') {
-            input.style.borderColor = '#2da44e';
-            input.style.boxShadow = '0 0 0 1px rgba(45, 164, 78, 0.18)';
-            input.style.backgroundColor = 'light-dark(#f6ffed, #203e34)';
-        } else if (state === 'invalid') {
-            input.style.borderColor = 'light-dark(#cf222e, #ff9996)';
-            input.style.boxShadow = '0 0 0 1px rgba(207, 34, 46, 0.18)';
-            input.style.backgroundColor = 'light-dark(#fff8f8, var(--base, #251a1a))';
-        } else {
-            input.style.borderColor = 'light-dark(#ccc, var(--line, #475569))';
-            input.style.boxShadow = 'none';
-            input.style.backgroundColor = '';
-        }
+        input.setAttribute('aria-invalid', String(state === 'invalid'));
         input.title = message || '';
+        const help = input.closest('.key-value-row').querySelector('.kv-help');
+        help.querySelector('[role=alert]')?.remove();
+        if (message) {
+            const error = document.createElement('span');
+            error.setAttribute('role', 'alert');
+            error.textContent = message;
+            help.append(error);
+        }
     }
 
     function applyValueValidation(row) {
-        var keyInput = row.querySelector('.kv-key');
-        var valueInput = row.querySelector('.kv-value');
-        if (!keyInput || !valueInput) {
-            return;
-        }
-
-        var key = keyInput.value.trim();
-        if (!key) {
-            setValueValidationState(valueInput, 'neutral', '');
-            return;
-        }
-
-        var meta = getMetaForKey(key);
-        if (!meta) {
-            setValueValidationState(valueInput, 'neutral', '');
-            return;
-        }
-
-        var validation = validateValueAgainstMeta(valueInput.value.trim(), meta);
-        setValueValidationState(valueInput, validation.state, validation.message);
+        const key = row.querySelector('.kv-key').value.trim();
+        const input = row.querySelector('.kv-value');
+        const validation = validateValueAgainstMeta(readValue(input), getMetaForKey(key));
+        setValueValidationState(input, validation.state, validation.message);
     }
 
     function coerceValueForStorage(key, raw) {
-        var meta = getMetaForKey(key);
-        if (!meta) {
-            return parseValue(raw);
-        }
-
-        var validation = validateValueAgainstMeta(raw, meta);
+        const meta = getMetaForKey(key);
+        if (!meta) return parseValue(raw);
+        const validation = validateValueAgainstMeta(raw, meta);
         return validation.state === 'valid' ? validation.value : raw;
     }
 
     function initializeRows() {
-        var container = editor.querySelector('.key-value-rows');
-        container.querySelectorAll('.key-value-row').forEach(function(row) {
-            ensureRowId(row);
-            configureValueInput(row);
-            setRowHelp(row);
+        editor.querySelectorAll('.key-value-row').forEach(row => {
+            const input = row.querySelector('.kv-value');
+            configureValueInput(row, input.defaultValue);
             applyValueValidation(row);
         });
     }
 
     function updateHiddenField() {
-        var container = editor.querySelector('.key-value-rows');
-        var rows = container.querySelectorAll('.key-value-row');
-        var result = [];
-        rows.forEach(function(row) {
-            var keyInput = row.querySelector('.kv-key');
-            var valInput = row.querySelector('.kv-value');
-            if (keyInput && valInput && keyInput.value.trim()) {
-                var key = keyInput.value.trim();
-                var val = valInput.value.trim();
-                // Keep untouched values byte-exact, including numeric-looking strings
-                // and JSON numbers outside JavaScript's safe integer range.
-                var original = row.getAttribute('data-original-json');
-                // Text inputs strip newlines from .value but retain them in
-                // .defaultValue. Preserve multiline values on unrelated edits.
-                var unchanged = original !== null && keyInput.value === keyInput.defaultValue &&
-                    valInput.value === valInput.defaultValue.replace(/[\r\n]/g, '');
-                var serialized = unchanged ? original : JSON.stringify(coerceValueForStorage(key, val));
-                result.push(JSON.stringify(key) + ':' + serialized);
-            }
-        });
+        const result = [];
+        for (const row of editor.querySelectorAll('.key-value-row')) {
+            const key = row.querySelector('.kv-key').value.trim();
+            if (!key) continue;
+            // Keep untouched JSON byte-exact, including integers outside JS's
+            // safe range, leading zeroes, whitespace and multi-line strings.
+            const original = row.getAttribute('data-original-json');
+            const value = readValue(row.querySelector('.kv-value'));
+            const json = original ?? JSON.stringify(coerceValueForStorage(key, value));
+            result.push(JSON.stringify(key) + ':' + json);
+        }
         hidden.value = '{' + result.join(',') + '}';
     }
 
-    function addKeyValueRow() {
-        var container = editor.querySelector('.key-value-rows');
-        var newRow = document.createElement('div');
-        newRow.className = 'key-value-row';
-        newRow.style.cssText = 'margin-bottom: 6px;';
-        newRow.innerHTML = '<div class="kv-inputs" style="display: flex; gap: 8px; align-items: center;">' +
-            '<input type="text" class="kv-key" placeholder="KEY" list="' + widgetId + '_keys" ' +
-            'style="flex: 1; padding: 6px 8px; border: 1px solid light-dark(#ccc, var(--line, #475569)); border-radius: 4px; font-family: monospace; font-size: 12px;">' +
-            '<input type="text" class="kv-value" placeholder="value" ' +
-            'style="flex: 2; padding: 6px 8px; border: 1px solid light-dark(#ccc, var(--line, #475569)); border-radius: 4px; font-family: monospace; font-size: 12px;">' +
-            '<datalist class="kv-value-options"></datalist>' +
-            '<button type="button" data-remove-config-row ' +
-            'style="padding: 4px 10px; cursor: pointer; background: #ba2121; color: white; border: none; border-radius: 4px; font-weight: bold;">−</button>' +
-            '</div>' +
-            '<div class="kv-help" style="margin-top: 4px; font-size: 11px; color: light-dark(#666, var(--muted, #cbd5e1)); font-style: italic;"></div>';
-        container.appendChild(newRow);
-        ensureRowId(newRow);
-        configureValueInput(newRow);
-        setRowHelp(newRow);
-        applyValueValidation(newRow);
-        updateHiddenField();
-        newRow.querySelector('.kv-key').focus();
+    // Clone the blank Django row, so dynamically added keys use exactly the
+    // same markup and escaping as the rows received from the server.
+    const blank = editor.querySelector('.key-value-row:last-child').cloneNode(true);
+    function addKeyValueRow(focus = true) {
+        const row = blank.cloneNode(true);
+        editor.querySelector('.key-value-rows').append(row);
+        configureValueInput(row);
+        if (focus) row.querySelector('.kv-key').focus();
+        return row;
     }
 
     function removeKeyValueRow(btn) {
@@ -373,30 +426,32 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
     window['updateHiddenField_' + widgetId] = updateHiddenField;
 
     function configRowForKey(key) {
-        var container = editor.querySelector('.key-value-rows');
-        if (!container) {
-            return null;
-        }
-        var match = null;
-        container.querySelectorAll('.key-value-row').forEach(function(row) {
-            if (match) { return; }
-            var keyInput = row.querySelector('.kv-key');
-            if (keyInput && keyInput.value.trim() === key) {
-                match = row;
-            }
-        });
-        if (!match) {
-            addKeyValueRow();
-            var rows = container.querySelectorAll('.key-value-row');
-            match = rows[rows.length - 1];
-            var keyInput = match.querySelector('.kv-key');
-            if (keyInput) {
-                keyInput.value = key;
-                keyInput.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-        }
-        return match;
+        const row = Array.from(editor.querySelectorAll('.key-value-row')).find(row => row.querySelector('.kv-key').value.trim() === key);
+        if (row) return row;
+        const added = addKeyValueRow();
+        added.querySelector('.kv-key').value = key;
+        configureValueInput(added);
+        return added;
     }
+
+    // A host can load another record without knowing which controls represent
+    // its values. Preserve JSON types even for arbitrary keys and empty arrays.
+    editor.replaceValues = values => {
+        editor.querySelector('.key-value-rows').replaceChildren();
+        for (const [key, value] of Object.entries(values)) {
+            const row = addKeyValueRow(false);
+            row.querySelector('.kv-key').value = key;
+            // A stored write-only value should never populate a new password input.
+            const raw = getMetaForKey(key)?.writeOnly ? '' : stringifyValue(value);
+            configureValueInput(row, raw);
+            if (row.querySelector('.kv-value').type !== 'password') {
+                row.dataset.originalJson = JSON.stringify(value);
+            }
+            applyValueValidation(row);
+        }
+        addKeyValueRow(false);
+        updateHiddenField();
+    };
 
     function prefillConfigFromQuery() {
         var params = new URLSearchParams(window.location.search);
@@ -409,8 +464,9 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
             var match = configRowForKey(key);
             var valueInput = match && match.querySelector('.kv-value');
             if (valueInput) {
-                valueInput.value = value;
-                valueInput.dispatchEvent(new Event('input', { bubbles: true }));
+                configureValueInput(match, value);
+                match.removeAttribute('data-original-json');
+                applyValueValidation(match);
             }
         });
         updateHiddenField();
@@ -453,7 +509,6 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         if (event.target.closest('[data-add-config-row]')) addKeyValueRow();
     });
 
-
     // Native autocomplete needs its options only when someone edits a key.
     // The same datalist is already in the document when scripting is disabled.
     if (editor.querySelector('noscript')) editor.addEventListener('focusin', function loadOptions(event) {
@@ -464,7 +519,7 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         editor.removeEventListener('focusin', loadOptions);
     });
 
-    window.addEventListener('hashchange', focusConfigKeyFromHash);
+    if (editor.prefillFromURL) window.addEventListener('hashchange', focusConfigKeyFromHash);
 
     // Update on any input change
     var rowsEl = editor.querySelector('.key-value-rows');
@@ -477,10 +532,10 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
 
         if (event.target.classList.contains('kv-key')) {
             configureValueInput(row);
-            setRowHelp(row);
         }
 
         if (event.target.classList.contains('kv-key') || event.target.classList.contains('kv-value')) {
+            row.removeAttribute('data-original-json');
             applyValueValidation(row);
             updateHiddenField();
         }
@@ -489,8 +544,10 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
     // Let other deferred widgets read the query before consuming its parameters.
     document.addEventListener('DOMContentLoaded', () => {
         initializeRows();
-        prefillConfigFromQuery();
+        if (editor.prefillFromURL) {
+            prefillConfigFromQuery();
+            focusConfigKeyFromHash();
+        }
         updateHiddenField();
-        focusConfigKeyFromHash();
     }, {once: true});
 });

@@ -1,21 +1,12 @@
 import json
 from collections.abc import Callable, Mapping
-from typing import ClassVar, TypedDict
+from typing import Any, ClassVar
 
 from django import forms
 from django.forms.renderers import BaseRenderer
 from django.http import QueryDict
 from django.utils.html import json_script
 from django.utils.safestring import SafeString, mark_safe
-
-
-class ConfigOption(TypedDict, total=False):
-    type: str | list[str]
-    description: str
-    enum: list[object]
-    pattern: str
-    minimum: int | float
-    maximum: int | float
 
 
 class KeyValueWidget(forms.Widget):
@@ -31,27 +22,33 @@ class KeyValueWidget(forms.Widget):
         self,
         attrs=None,
         *,
-        options: Mapping[str, ConfigOption] | None = None,
+        schema: Mapping[str, Any] | None = None,
         is_sensitive: Callable[[str], bool] | None = None,
         excluded_keys: frozenset[str] = frozenset(),
     ):
         super().__init__(attrs)
         self.excluded_keys = excluded_keys
         self.is_sensitive = is_sensitive
-        self.datalist_options, self.config_options_script = self.render_options(options, excluded_keys)
+        self.schema = schema or {}
+        self.datalist_options, self.config_options_script = self.render_options(
+            self.schema.get("properties", {}), excluded_keys, is_sensitive
+        )
 
     @classmethod
-    def render_options(cls, options, excluded_keys):
-        # Django copies a declared widget for each form. Render public metadata
-        # once here and leave IDs, values and stored secrets to render().
-        visible = {
-            key: {name: value for name, value in opt.items() if name in ConfigOption.__annotations__}
-            for key, opt in (options or {}).items()
-            if key.upper() not in excluded_keys
-        }
+    def render_options(cls, properties, excluded_keys, is_sensitive):
+        # Django copies widgets per form. Only the schema is reusable across
+        # requests. Defaults and examples can themselves contain credentials.
+        visible = {}
+        for key, prop in properties.items():
+            if key.upper() in excluded_keys or not isinstance(prop, Mapping):
+                continue
+            if prop.get("writeOnly") or (is_sensitive and is_sensitive(key)):
+                visible[key] = {"writeOnly": True, "title": prop.get("title", ""), "description": prop.get("description", "")}
+            else:
+                visible[key] = prop
         datalist_options = "\n".join(
-            f'<option value="{cls._escape(key)}">{cls._escape(opt.get("description", "")[:60] or opt.get("type", ""))}</option>'
-            for key, opt in sorted(visible.items())
+            f'<option value="{cls._escape(key)}">{cls._escape(str(prop.get("title") or prop.get("description") or prop.get("type", ""))[:60])}</option>'
+            for key, prop in sorted(visible.items())
         )
         return datalist_options, json_script(visible)
 
@@ -80,10 +77,9 @@ class KeyValueWidget(forms.Widget):
 
         widget_id = self._escape(attrs.get("id", name) if attrs else name)
 
-        # Inserting the datalist from a focus event can crash Chromium while
-        # it is opening the native suggestions for a newly added row.
+        closed = self.schema.get("additionalProperties") is False
         html = f'''
-        <div id="{widget_id}_container" class="key-value-editor" style="width: 100%; max-width: none;">
+        <div id="{widget_id}_container" class="key-value-editor"{" data-closed" if closed else ""}>
             {"<noscript>" if self.lazy_options else ""}<datalist id="{widget_id}_keys">
                 {self.datalist_options}
             </datalist>{"</noscript>" if self.lazy_options else ""}
@@ -100,12 +96,7 @@ class KeyValueWidget(forms.Widget):
 
         html += f'''
             </div>
-            <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px;">
-                <button type="button" data-add-config-row
-                        style="padding: 4px 12px; cursor: pointer; background: #417690; color: white; border: none; border-radius: 4px;">
-                    + Add Row
-                </button>
-            </div>
+            <button type="button" data-add-config-row>+ Add row</button>
             <input type="hidden" name="{self._escape(name)}" id="{widget_id}" value="">
             {self.config_options_script}
         </div>
@@ -115,12 +106,13 @@ class KeyValueWidget(forms.Widget):
     def _render_row(self, widget_id: str, key: str, value: str, original_json: str | None = None) -> str:
         # The stored value must stay out of both the input and the JSON
         # used for unchanged rows. Restore blank masks on the server.
-        is_sensitive = self.is_sensitive and self.is_sensitive(key)
+        prop = self.schema.get("properties", {}).get(key, {})
+        is_sensitive = (isinstance(prop, Mapping) and prop.get("writeOnly")) or (self.is_sensitive and self.is_sensitive(key))
         has_value = bool(value)
         if is_sensitive:
             input_type = "password"
             rendered_value = ""
-            placeholder = "•••••• (saved)" if has_value else "value (will be saved write-only)"
+            placeholder = "Leave blank to keep current value" if has_value else "Value"
             extra_attrs = ' autocomplete="off" data-sensitive="1"' + (' data-had-value="1"' if has_value else "")
         else:
             input_type = "text"
@@ -129,17 +121,15 @@ class KeyValueWidget(forms.Widget):
             extra_attrs = ""
         original_attr = f' data-original-json="{self._escape(original_json)}"' if original_json is not None and not is_sensitive else ""
         return f'''
-            <div class="key-value-row" style="margin-bottom: 6px;"{original_attr}>
-                <div class="kv-inputs" style="display: flex; gap: 8px; align-items: center;">
-                    <input type="text" class="kv-key" value="{self._escape(key)}" placeholder="KEY" list="{widget_id}_keys"
-                           style="flex: 1; padding: 6px 8px; border: 1px solid light-dark(#ccc, var(--line, #475569)); border-radius: 4px; font-family: monospace; font-size: 12px;">
-                    <input type="{input_type}" class="kv-value" value="{rendered_value}" placeholder="{self._escape(placeholder)}"{extra_attrs}
-                           style="flex: 2; padding: 6px 8px; border: 1px solid light-dark(#ccc, var(--line, #475569)); border-radius: 4px; font-family: monospace; font-size: 12px;">
-                    <datalist class="kv-value-options"></datalist>
-                    <button type="button" data-remove-config-row
-                            style="padding: 4px 10px; cursor: pointer; background: #ba2121; color: white; border: none; border-radius: 4px; font-weight: bold;">−</button>
+            <div class="key-value-row"{original_attr}>
+                <div class="kv-inputs">
+                    <input type="text" class="kv-key" value="{self._escape(key)}" placeholder="Key" aria-label="Key" list="{widget_id}_keys">
+                    <div class="kv-control">
+                        <input type="{input_type}" class="kv-value" aria-label="Value" value="{rendered_value}" placeholder="{self._escape(placeholder)}"{extra_attrs}>
+                    </div>
+                    <button type="button" data-remove-config-row aria-label="Remove row">−</button>
                 </div>
-                <div class="kv-help" style="margin-top: 4px; font-size: 11px; color: light-dark(#666, var(--muted, #cbd5e1)); font-style: italic;"></div>
+                <div class="kv-help"></div>
             </div>
         '''
 

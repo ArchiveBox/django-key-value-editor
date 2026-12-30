@@ -1,59 +1,125 @@
 .key-value-editor {
     container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    --kv-line: light-dark(#d7e0ec, #495665);
+    --kv-ink: light-dark(#20354d, #edf4fc);
+    --kv-muted: light-dark(#52647b, #bfcbdb);
+    --kv-accent: light-dark(#1964bd, #83bbff);
+    --kv-danger: light-dark(#af243b, #ff99a9);
 }
-
-.key-value-editor * {
-    box-sizing: border-box;
-}
-
+.key-value-editor * { box-sizing: border-box; }
 .key-value-rows {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 510px), 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 545px), 1fr));
+    gap: 10px;
 }
-
-.key-value-row {
-    margin: 0 !important;
-    padding: 12px;
-    border: 1px solid light-dark(#e2e8f0, #475569);
-    border-radius: 8px;
-    background: light-dark(#fbfdff, #18212b);
-}
-
-.kv-inputs {
-    display: grid !important;
-    grid-template-columns: minmax(180px, 0.42fr) minmax(260px, 1fr) 34px;
-    gap: 10px !important;
-    align-items: center !important;
-}
-
-.kv-key,
-.kv-value {
-    width: 100% !important;
+.key-value-editor .key-value-row {
     min-width: 0;
-    flex: none !important;
-    font-size: 13.5px !important;
-    line-height: 1.45 !important;
-    padding: 8px 10px !important;
+    margin: 0;
+    padding: 13px 14px;
+    border: 1px solid var(--kv-line);
+    border-radius: 9px;
+    background: light-dark(#f8fafd, #1b232e);
 }
-
-.kv-help {
-    margin-top: 7px !important;
-    color: light-dark(#526070, #cbd5e1) !important;
-    font-size: 12px !important;
-    line-height: 1.35;
+.key-value-row .kv-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 30px;
+    gap: 12px;
+    align-items: start;
 }
-
+.key-value-editor .kv-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 36px;
+}
+.key-value-editor :is(.kv-key, .kv-control > :is(input:not([type=checkbox],[type=range]), select, textarea)) {
+    min-width: 0;
+    width: 100%;
+    min-height: 36px;
+    margin: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--kv-line);
+    border-radius: 6px;
+    background-color: light-dark(white, #111a25);
+    color: var(--kv-ink);
+    font: 14px/1.4 system-ui, sans-serif;
+}
+.key-value-editor .kv-inputs .kv-key, .key-value-editor .kv-control textarea {
+    font: 13px/1.5 ui-monospace, monospace;
+}
+.key-value-editor .kv-inputs :focus-visible { outline: 2px solid var(--kv-accent); outline-offset: 2px; }
+.key-value-editor .kv-control textarea { resize: vertical; }
+.key-value-editor .kv-control select[multiple] { padding: 4px; }
+.key-value-editor .kv-control option { padding: 4px 8px; border-radius: 4px; }
+.key-value-editor .kv-control option:checked { background: light-dark(#deedff, #294566); color: var(--kv-accent); }
+.key-value-editor .kv-control select:not(.kv-value) { flex: 0 0 34%; }
+.key-value-editor .kv-control input[type=range] {
+    flex: 1; min-width: 40px; width: 0; margin: 0; padding: 0; accent-color: var(--kv-accent); cursor: pointer;
+}
+.key-value-editor .kv-control input[type=range] + input[type=number] { width: 36%; }
+.key-value-editor .kv-control input[role=switch] {
+    appearance: none;
+    position: relative;
+    width: 44px;
+    height: 25px;
+    padding: 0;
+    margin: 0;
+    background: #77859a;
+    border: 0;
+    border-radius: 16px;
+    cursor: pointer;
+}
+.key-value-editor .kv-control input[role=switch]::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 19px;
+    height: 19px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px #0003;
+}
+.key-value-editor .kv-control input[role=switch]:checked { background: #167654; }
+.key-value-editor .kv-control input[role=switch]:checked::before { transform: translateX(19px); }
+.key-value-editor .kv-help {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin-top: 8px;
+    color: var(--kv-muted);
+    font: 12px/1.5 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+}
+.key-value-editor .kv-help:empty { display: none; }
+.key-value-editor .kv-help strong { color: var(--kv-ink); }
+.key-value-editor .kv-help code {
+    color: var(--kv-muted); font: inherit; background: light-dark(#e8eef6, #29374a);
+    border-radius: 4px; padding: 0 5px;
+}
+.key-value-editor .kv-help a { color: var(--kv-accent); text-decoration: underline; }
+.key-value-editor .kv-help [role=alert] { color: var(--kv-danger); font-weight: 600; }
+.key-value-editor .kv-inputs .kv-control [aria-invalid=true] { border-color: var(--kv-danger); }
+.key-value-editor button[data-remove-config-row], .key-value-editor button[data-add-config-row] {
+    margin: 3px 0 0;
+    padding: 0;
+    border: 1px solid var(--kv-line);
+    border-radius: 6px;
+    color: var(--kv-danger);
+    background: light-dark(white, #111a25);
+    font: 18px/28px system-ui, sans-serif;
+    cursor: pointer;
+}
+.key-value-editor button[data-add-config-row] {
+    margin-top: 12px; padding: 0 12px; color: var(--kv-accent); font: 600 13px/32px system-ui, sans-serif;
+}
+.key-value-editor button:hover { border-color: currentColor; }
 @container (max-width: 540px) {
-    .kv-inputs {
-        grid-template-columns: minmax(0, 1fr) 34px;
-    }
-
-    .kv-inputs button[data-remove-config-row] {
-        grid-column: 2;
-        grid-row: 1;
-    }
-
-    .kv-value { grid-column: 1 / -1; }
-
+    .key-value-row .kv-inputs { grid-template-columns: minmax(0, 1fr) 30px; gap: 9px; }
+    .kv-inputs button[data-remove-config-row] { grid-column: 2; grid-row: 1; }
+    .kv-control { grid-column: 1 / -1; }
 }
