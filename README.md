@@ -85,3 +85,70 @@ flowchart LR
 <img src="docs/images/mobile.png" alt="A negative session lifetime highlighted on a phone-sized screen" width="390">
 
 [Django widgets](https://docs.djangoproject.com/en/5.2/ref/forms/widgets/) · [Schema and masked values](tests/test_widgets.py) · django-jsonform ([PyPI](https://pypi.org/project/django-jsonform/), [GitHub](https://github.com/bhch/django-jsonform))
+
+## API Reference
+
+[`django_key_value_editor/plugin_config_grid.html`](#django_key_value_editorplugin_config_gridhtml) · [`plugins/config_field.html`](#pluginsconfig_fieldhtml) · [`plugins/config_editor.html`](#pluginsconfig_editorhtml) · [`config_field`](#config_field) · [`KeyValueWidget`](#keyvaluewidget) · [`restore_masked_config_values`](#restore_masked_config_values)
+
+### `django_key_value_editor/plugin_config_grid.html`
+
+Include the [settings panels](django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html) inside a form.
+Pass `plugin_groups` with a `field_name` and a `plugins` list per group. Each panel needs a `name`, `label` and
+`config_fields` built with [`config_field`](#config_field). Set `selected` on the first panel to display.
+
+Load the [panel assets](tests/test_widgets.py#L141) for tabs, search and units. The browser updates the form controls
+as people edit. Your view validates and saves the submitted values.
+
+### `plugins/config_field.html`
+
+Extend the [field template](django_key_value_editor/templates/plugins/config_field.html) to customize `label`, `widget` or `help`.
+Override the panel's `fields` block to choose a different template for individual settings.
+
+### `plugins/config_editor.html`
+
+Use the [text editor](django_key_value_editor/templates/plugins/config_editor.html) for multiline settings.
+It replaces the `widget` block with a text area and keeps the field’s label and help text.
+
+### `config_field`
+
+[`from django_key_value_editor.fields import config_field`](django_key_value_editor/fields.py#L42)
+
+Call once per setting in your view to build the `config_fields` list for a settings panel.
+
+The JSON Schema property selects a control and supplies its label and default. The control displays `current_value`.
+When the form is submitted, read the value under `input_name` or, by default, `config_key`, then validate and save it.
+
+```python
+config_field(
+    config_key, prop_schema, current_value, *, input_name=None, label=None,
+    is_sensitive=False,
+)
+```
+
+### `KeyValueWidget`
+
+[`from django_key_value_editor.widgets import KeyValueWidget`](django_key_value_editor/widgets.py#L14)
+
+Use this widget on a Django `JSONField` to edit a saved dictionary as rows of settings.
+
+Django renders the saved values using labels and controls from `schema`. The browser collects edits into a single
+JSON field for validation on submit. Set `can_remove=True` to allow deleting saved rows. For secrets marked
+`writeOnly`, call [`restore_masked_config_values`](#restore_masked_config_values) before saving.
+
+```python
+KeyValueWidget(
+    attrs=None, *, can_remove=False, schema=None, is_sensitive=None,
+    excluded_keys=frozenset(),
+)
+```
+
+### `restore_masked_config_values`
+
+[`from django_key_value_editor.widgets import restore_masked_config_values`](django_key_value_editor/widgets.py#L170)
+
+Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the old values as `stored`.
+
+The returned dictionary keeps the previous value for a key marked by `is_sensitive` when the user leaves it blank
+or submits the mask. Removing the row removes the key.
+
+`restore_masked_config_values(config, stored, *, is_sensitive: Callable[[str], bool])`

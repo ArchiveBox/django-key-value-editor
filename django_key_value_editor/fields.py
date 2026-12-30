@@ -40,7 +40,11 @@ def jsonish(value: Any) -> str:
 
 
 def config_field(config_key, prop_schema, current_value, *, input_name=None, label=None, is_sensitive=False):
-    """Build the context shared by settings panels and JSON form rows."""
+    """Call once per setting in your view to build the `config_fields` list for a settings panel.
+
+    The JSON Schema property selects a control and supplies its label and default. The control displays `current_value`.
+    When the form is submitted, read the value under `input_name` or, by default, `config_key`, then validate and save it.
+    """
     input_name = input_name or config_key
     if "anyOf" in prop_schema:
         prop_schema = {**next((part for part in prop_schema["anyOf"] if part.get("type") != "null"), {}), **prop_schema}
@@ -144,7 +148,9 @@ def _render_stock_config_field(field_template, values_json, language):
 
 
 def render_config_field(values, *, templates=("plugins/config_field.html",), context=None, cache=True, **extra):
-    """Render the shared field, keeping template overrides request-specific."""
+    # Return HTML for a settings row. Pass the result of `config_field` under the `field` key in `values`.
+    #
+    # Set `cache=False` for private values. Custom templates receive the surrounding template context when supplied.
     if (
         cache
         and not settings.DEBUG

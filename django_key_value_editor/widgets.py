@@ -12,7 +12,12 @@ from .fields import config_field, config_label, render_config_field
 
 
 class KeyValueWidget(forms.Widget):
-    """Edit a JSON object as key-value rows with optional field metadata."""
+    """Use this widget on a Django `JSONField` to edit a saved dictionary as rows of settings.
+
+    Django renders the saved values using labels and controls from `schema`. The browser collects edits into a single
+    JSON field for validation on submit. Set `can_remove=True` to allow deleting saved rows. For secrets marked
+    `writeOnly`, call `restore_masked_config_values` before saving.
+    """
 
     lazy_options = False
 
@@ -147,7 +152,7 @@ class KeyValueWidget(forms.Widget):
 
     @staticmethod
     def _escape(s: object) -> str:
-        """Escape HTML special chars in attribute values."""
+        # Escape HTML special characters in attribute values.
         if not s:
             return ""
         return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
@@ -163,7 +168,11 @@ class KeyValueWidget(forms.Widget):
 
 
 def restore_masked_config_values(config, stored, *, is_sensitive: Callable[[str], bool]):
-    """Keep stored values for submitted write-only masks, not removed keys."""
+    """Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the old values as `stored`.
+
+    The returned dictionary keeps the previous value for a key marked by `is_sensitive` when the user leaves it blank
+    or submits the mask. Removing the row removes the key.
+    """
 
     return {
         key: stored[key] if key in stored and value in (None, "", "********") and is_sensitive(key) else value
