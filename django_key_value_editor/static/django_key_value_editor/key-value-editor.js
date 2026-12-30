@@ -207,7 +207,7 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
 
     function readKey(input) {
         // Spaces can be significant in a stored JSON property name.
-        return input.type === 'hidden' ? input.value : input.value.trim();
+        return input.value === input.defaultValue ? input.value : input.value.trim();
     }
 
     function readValue(input) {
@@ -218,24 +218,12 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         return input.value;
     }
 
-    function setRowHelp(row, key, meta) {
+    function setRowHelp(row, meta) {
         const help = row.querySelector('.kv-help');
-        help.id = widgetId + '_help_' + ensureRowId(row);
         help.replaceChildren();
-        if (!key) return;
-        const description = meta?.description || (meta && !meta.title ? describeMeta(meta) : '');
-        if (description || meta?.extra) help.append(description + (meta.extra || ''));
-        if (row.querySelector('.kv-key').type === 'hidden') {
-            const code = document.createElement('code');
-            code.textContent = key;
-            help.append(code);
-        }
-        if (!meta || meta.writeOnly) return;
-        if (meta.default !== undefined) {
-            const value = document.createElement('code');
-            value.textContent = 'Default: ' + (meta.default === '' ? '""' : stringifyValue(meta.default));
-            help.append(value);
-        }
+        if (!meta) return;
+        if (meta.extra) help.append(meta.extra);
+        if (meta.writeOnly) return;
         if (meta.example) help.append(meta.example);
         if (/^(https?:\/\/|\/(?![\/\\]))/i.test(meta.docs_url)) {
             const link = document.createElement('a');
@@ -245,6 +233,21 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
             link.textContent = 'Documentation';
             help.append(link);
         }
+    }
+
+    function showKey(row) {
+        const keyInput = row.querySelector('.kv-key');
+        const key = readKey(keyInput);
+        const known = Object.hasOwn(configMeta, key);
+        // Keep typing possible when a short key is also a prefix of a longer key.
+        // Commit the selection when the user leaves the key picker.
+        if (known && keyInput !== document.activeElement) {
+            keyInput.type = 'hidden';
+            keyInput.value = key;
+        }
+        const label = row.querySelector(':scope > label');
+        label.hidden = keyInput.type !== 'hidden';
+        row.querySelector('details').hidden = !known;
     }
 
     function configureValueInput(row, raw) {
@@ -260,25 +263,31 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         const types = getTypes(meta);
         const multiple = types.includes('array');
         const choices = multiple ? meta.items?.enum : meta?.enum;
-        const words = key.trim().replace(/[_-]+/g, ' ');
-        const name = words === words.toUpperCase() ? words.toLowerCase() : words;
-        const label = meta?.title && meta.title !== key ? meta.title : name.charAt(0).toUpperCase() + name.slice(1) || 'Value';
+        const label = meta?.title || key || 'Value';
         const example = meta?.examples?.[0] ?? meta?.default;
         const input = document.createElement(sensitive ? 'input' : choices?.length ? 'select' :
             multiple || types.includes('object') || raw.includes('\n') ? 'textarea' : 'input');
         input.className = 'kv-value';
         input.id = widgetId + '_value_' + ensureRowId(row);
         input.setAttribute('aria-label', label);
-        if (keyInput.type === 'hidden') {
-            // Only Add row opens a key field. Saved and linked values keep their original key.
-            const title = row.querySelector(':scope > label') || document.createElement('label');
-            title.htmlFor = input.id;
-            title.textContent = label;
-            keyInput.after(title);
-        }
+        // Reuse the field template, including its disclosure and label, for live additions.
+        const title = row.querySelector(':scope > label');
+        title.htmlFor = input.id;
+        title.firstElementChild.title = key;
+        title.firstElementChild.textContent = label;
+        const help = row.querySelector('.plugin-config-help');
+        help.id = 'help_' + input.id;
+        help.firstElementChild.textContent = meta?.description || (meta && !meta.title ? describeMeta(meta) : '');
+        const details = row.querySelector('details');
+        details.querySelector(':scope > code').textContent = key;
+        details.querySelector('.plugin-config-current code').textContent =
+            !sensitive && keyInput.defaultValue === key && raw ? stringifyValue(coerceValueForStorage(key, raw)) : '—';
+        details.querySelector('.plugin-config-default > code').textContent =
+            !sensitive && meta?.default !== undefined ? stringifyValue(meta.default) || '""' : '—';
+        showKey(row);
         controls.replaceChildren(input);
-        setRowHelp(row, key, meta);
-        input.setAttribute('aria-describedby', row.querySelector('.kv-help').id);
+        setRowHelp(row, meta);
+        input.setAttribute('aria-describedby', help.id);
         keyInput.setCustomValidity(editor.hasAttribute('data-closed') && key && !Object.hasOwn(configMeta, key) ? 'Choose a listed key' : '');
         if (sensitive) {
             input.type = 'password';
@@ -383,8 +392,8 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
             const meta = getMetaForKey(key);
             const label = row.querySelector(':scope > label');
             input.setAttribute('aria-label', label.textContent.trim());
-            setRowHelp(row, key, meta);
-            input.setAttribute('aria-describedby', row.querySelector('.kv-help').id);
+            setRowHelp(row, meta);
+            input.setAttribute('aria-describedby', row.querySelector('.plugin-config-help').id);
             enhanceNumber(input);
             applyValueValidation(row);
         });
@@ -412,8 +421,7 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         const row = blank.cloneNode(true);
         const keyInput = row.querySelector('.kv-key');
         if (key !== undefined) {
-            keyInput.type = 'hidden';
-            keyInput.value = key;
+            keyInput.defaultValue = key;
         }
         editor.querySelector('.key-value-rows').append(row);
         configureValueInput(row, raw);
@@ -542,6 +550,10 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
     // Update on any input change
     var rowsEl = editor.querySelector('.key-value-rows');
 
+    rowsEl.addEventListener('focusout', event => {
+        if (event.target.matches('.kv-key')) showKey(event.target.closest('.key-value-row'));
+    });
+
     rowsEl.addEventListener('input', function(event) {
         var row = event.target.closest('.key-value-row');
         if (!row) {
@@ -553,7 +565,10 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         }
 
         if (event.target.classList.contains('kv-key') || event.target.classList.contains('kv-value')) {
-            row.removeAttribute('data-original-json');
+            // Renaming a custom key does not convert its original JSON value.
+            if (event.target.classList.contains('kv-value') || Object.hasOwn(configMeta, readKey(event.target))) {
+                row.removeAttribute('data-original-json');
+            }
             applyValueValidation(row);
             updateHiddenField();
         }

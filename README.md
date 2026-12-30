@@ -72,7 +72,7 @@ flowchart LR
 - `KeyValueWidget(schema=...)` selects controls from the schema’s `properties`.
 - `can_remove=True` lets people remove saved entries. By default, only new rows have a remove button.
 
-![A new file upload limit with an editable key and remove button](docs/images/custom.png)
+![Editable custom keys and a file upload limit with its details expanded](docs/images/custom.png)
 
 - `additionalProperties: false` limits the editor to known keys. Validate submitted values in the Django form.
 - `unit` accepts `s`, `ms` or `B`. Users can choose display units while the stored values keep their original units.

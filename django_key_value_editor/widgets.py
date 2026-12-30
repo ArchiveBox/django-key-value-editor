@@ -8,7 +8,7 @@ from django.http import QueryDict
 from django.utils.html import json_script
 from django.utils.safestring import SafeString, mark_safe
 
-from .fields import config_field, render_config_field
+from .fields import config_field, config_label, render_config_field
 
 
 class KeyValueWidget(forms.Widget):
@@ -50,10 +50,12 @@ class KeyValueWidget(forms.Widget):
         for key, prop in properties.items():
             if key.upper() in excluded_keys or not isinstance(prop, Mapping):
                 continue
+            # Rows added after page load must use the same readable name as saved rows.
+            title = prop.get("title") or config_label(key)
             if prop.get("writeOnly") or (is_sensitive and is_sensitive(key)):
-                visible[key] = {"writeOnly": True, "title": prop.get("title", ""), "description": prop.get("description", "")}
+                visible[key] = {"writeOnly": True, "title": title, "description": prop.get("description", "")}
             else:
-                visible[key] = prop
+                visible[key] = {**prop, "title": title}
         datalist_options = "\n".join(
             f'<option value="{cls._escape(key)}">{cls._escape(str(prop.get("title") or prop.get("description") or prop.get("type", ""))[:60])}</option>'
             for key, prop in sorted(visible.items())
@@ -133,6 +135,7 @@ class KeyValueWidget(forms.Widget):
                 "field": field,
                 "widget_id": widget_id,
                 "json_editor": True,
+                "custom": key not in self.properties,
                 "blank": index is None,
                 "can_remove": self.can_remove,
                 "saved": bool(value),

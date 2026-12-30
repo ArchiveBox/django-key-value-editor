@@ -1,13 +1,11 @@
 <div class="plugin-config-field {% if json_editor %}key-value-row {% endif %}{% block field_class %}{% endblock %}"{% if original_json != None %} data-original-json="{{ original_json }}"{% endif %} data-search="{{ field.key }} {{ field.label }} {{ field.description }}">
     {% if json_editor %}
-    <input type="{% if blank %}text{% else %}hidden{% endif %}" class="kv-key" value="{{ field.key }}" placeholder="Key" aria-label="Key" list="{{ widget_id }}_keys">
+    <input type="{% if custom %}text{% else %}hidden{% endif %}" class="kv-key" value="{{ field.key }}" placeholder="Key" aria-label="Key" list="{{ widget_id }}_keys">
     {% endif %}
-    {% if not blank %}
-    <label for="id_{{ field.input_name }}">
+    <label for="id_{{ field.input_name }}"{% if custom %} hidden{% endif %}>
         <span title="{{ field.key }}">{% block label %}{{ field.label }}{% endblock %}</span>
         {% include "plugins/config_environment.html" with key=field.environment only %}
     </label>
-    {% endif %}
     {# A plugin can add controls after page load. A disabled fieldset covers those as well as the saved input. #}
     <div class="plugin-config-control{% if json_editor %} kv-control{% endif %}"{% if field.environment %} inert{% endif %}>
     {% if field.environment %}<fieldset disabled>{% endif %}
@@ -60,15 +58,13 @@
     {% endblock %}
     {% if field.environment %}</fieldset>{% endif %}
     </div>
-    {% if json_editor %}
-    <div class="kv-help"></div>
-    {% if blank or can_remove %}<button type="button" data-remove-config-row aria-label="Remove row">−</button>{% endif %}
-    {% else %}
     {% if defer_field_details %}<noscript data-plugin-field-details>{% endif %}
-    {% if field.description %}
-        <div class="plugin-config-help" id="help_{{ field.input_name }}">{% block help %}{{ field.description }}{% endblock %}</div>
+    {% if field.description or json_editor %}
+        <div class="plugin-config-help" id="help_{{ field.input_name }}">
+            {% if json_editor %}<span>{% endif %}{% block help %}{{ field.description }}{% endblock %}{% if json_editor %}</span><span class="kv-help"></span>{% endif %}
+        </div>
     {% endif %}
     {% include "plugins/config_meta.html" %}
     {% if defer_field_details %}</noscript>{% endif %}
-    {% endif %}
+    {% if json_editor %}{% if blank or can_remove %}<button type="button" data-remove-config-row aria-label="Remove row">−</button>{% endif %}{% endif %}
 </div>

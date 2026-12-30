@@ -5,24 +5,16 @@
     font: 14px/1.45 var(--font-family-primary, system-ui, sans-serif);
 }
 .key-value-editor * { box-sizing: border-box; }
-.key-value-editor .kv-help {
-    grid-column: 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 10px;
-    margin-top: 5px;
-    color: var(--settings-muted);
-    font-size: 11px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-}
-.key-value-editor .kv-help:empty { display: none; }
-.key-value-editor .kv-help code { color: inherit; font: 11px/1.5 ui-monospace, monospace; background: transparent; padding: 0; }
+/* Both Django admin and the panel give field labels an explicit display mode. */
+.key-value-editor .key-value-row > label[hidden] { display: none !important; }
+.key-value-editor .plugin-config-help:has(> span:empty + .kv-help:empty) { display: none; }
+.key-value-editor .kv-help > :is(a, [role=alert]) { display: block; }
 .key-value-editor .kv-help a { color: var(--settings-blue); text-decoration: underline; }
 .key-value-editor .kv-help [role=alert] { color: var(--error-fg, #ba2121); font-weight: 600; }
 .key-value-editor .kv-control [aria-invalid=true] { border-color: var(--error-fg, #ba2121) !important; }
 .key-value-editor .kv-control { display: flex; align-items: center; justify-content: flex-end; }
+/* Native listboxes size their visible rows before accounting for vertical padding. */
+:is(#plugin-settings, .key-value-editor) .kv-control select.kv-value[multiple] { padding-block: 0; }
 .key-value-editor .kv-control input[type=range] { flex: 1; min-width: 40px; width: 0; margin-right: 10px; accent-color: var(--settings-blue); }
 :is(#plugin-settings, .key-value-editor) .kv-control input[type=range] + input.kv-value[type=number] { flex: 0 0 100px; }
 .key-value-editor .kv-control .config-quantity { width: 100%; }
