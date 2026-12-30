@@ -2,50 +2,54 @@
     container-type: inline-size;
     width: 100%;
     min-width: 0;
-    --kv-line: light-dark(#d7e0ec, #495665);
-    --kv-ink: light-dark(#20354d, #edf4fc);
-    --kv-muted: light-dark(#52647b, #bfcbdb);
-    --kv-accent: light-dark(#1964bd, #83bbff);
-    --kv-danger: light-dark(#af243b, #ff99a9);
+    --kv-line: var(--border-color, light-dark(#d0d5dd, #495665));
+    --kv-ink: var(--body-fg, light-dark(#344054, #eee));
+    --kv-muted: var(--body-quiet-color, light-dark(#667085, #bbb));
+    --kv-accent: var(--link-fg, light-dark(#417690, #81d4fa));
+    --kv-danger: var(--error-fg, light-dark(#ba2121, #ff9996));
+    --kv-paper: var(--body-bg, light-dark(white, #181818));
+    font-family: var(--font-family-primary, system-ui, sans-serif);
 }
 .key-value-editor * { box-sizing: border-box; }
 .key-value-rows {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 545px), 1fr));
-    gap: 10px;
+    gap: 8px;
 }
 .key-value-editor .key-value-row {
     min-width: 0;
     margin: 0;
-    padding: 13px 14px;
-    border: 1px solid var(--kv-line);
-    border-radius: 9px;
-    background: light-dark(#f8fafd, #1b232e);
+    padding: 12px;
+    border: 1px solid var(--hairline-color, light-dark(#e4e7ec, #333));
+    border-radius: 8px;
+    background: var(--kv-paper);
 }
 .key-value-row .kv-inputs {
     display: grid;
-    grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 30px;
-    gap: 12px;
-    align-items: start;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 24px;
+    gap: 10px;
+    align-items: center;
 }
 .key-value-editor .kv-control {
     display: flex;
     align-items: center;
     gap: 10px;
     min-width: 0;
-    min-height: 36px;
+    min-height: 32px;
 }
 .key-value-editor :is(.kv-key, .kv-control > :is(input:not([type=checkbox],[type=range]), select, textarea)) {
     min-width: 0;
     width: 100%;
-    min-height: 36px;
+    min-height: 32px;
     margin: 0;
-    padding: 7px 10px;
+    padding: 6px 9px;
     border: 1px solid var(--kv-line);
     border-radius: 6px;
-    background-color: light-dark(white, #111a25);
+    background-color: var(--kv-paper);
     color: var(--kv-ink);
-    font: 14px/1.4 system-ui, sans-serif;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
 }
 .key-value-editor .kv-inputs .kv-key, .key-value-editor .kv-control textarea {
     font: 13px/1.5 ui-monospace, monospace;
@@ -63,11 +67,11 @@
 .key-value-editor .kv-control input[role=switch] {
     appearance: none;
     position: relative;
-    width: 44px;
-    height: 25px;
+    width: 40px;
+    height: 24px;
     padding: 0;
     margin: 0;
-    background: #77859a;
+    background: light-dark(#dedee3, #595961);
     border: 0;
     border-radius: 16px;
     cursor: pointer;
@@ -75,61 +79,79 @@
 .key-value-editor .kv-control input[role=switch]::before {
     content: "";
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 19px;
-    height: 19px;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
     background: white;
     border-radius: 50%;
     box-shadow: 0 1px 3px #0003;
 }
-.key-value-editor .kv-control input[role=switch]:checked { background: #167654; }
-.key-value-editor .kv-control input[role=switch]:checked::before { transform: translateX(19px); }
+.key-value-editor .kv-control input[role=switch]:checked { background: var(--kv-accent); }
+.key-value-editor .kv-control input[role=switch]:checked::before { transform: translateX(16px); }
 .key-value-editor .kv-help {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 10px;
-    margin-top: 8px;
+    margin-top: 5px;
     color: var(--kv-muted);
-    font: 12px/1.5 system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 .key-value-editor .kv-help:empty { display: none; }
 .key-value-editor .kv-inputs > label {
-    align-self: center;
     width: auto;
     padding: 0;
     margin: 0;
     overflow-wrap: anywhere;
-}
-.key-value-editor .kv-inputs > label strong {
     color: var(--kv-ink);
-    font: 600 15px/1.4 system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 550;
 }
 .key-value-editor .kv-help code {
-    color: var(--kv-muted); font: 12px/1.5 ui-monospace, monospace; background: light-dark(#e8eef6, #29374a);
-    border-radius: 4px; padding: 0 5px;
+    color: inherit; font: 11px/1.5 ui-monospace, monospace; background: transparent; padding: 0;
 }
 .key-value-editor .kv-help a { color: var(--kv-accent); text-decoration: underline; }
 .key-value-editor .kv-help [role=alert] { color: var(--kv-danger); font-weight: 600; }
 .key-value-editor .kv-inputs .kv-control [aria-invalid=true] { border-color: var(--kv-danger); }
-.key-value-editor button[data-remove-config-row], .key-value-editor button[data-add-config-row] {
-    margin: 3px 0 0;
+.key-value-editor button[data-remove-config-row] {
+    position: relative;
+    font: 16px/24px system-ui, sans-serif;
+    width: 24px;
+    height: 24px;
+    margin: 0;
     padding: 0;
-    border: 1px solid var(--kv-line);
-    border-radius: 6px;
-    color: var(--kv-danger);
-    background: light-dark(white, #111a25);
-    font: 18px/28px system-ui, sans-serif;
+    border: 0;
+    border-radius: 50%;
+    color: var(--kv-muted);
+    background: transparent;
     cursor: pointer;
 }
-.key-value-editor button[data-add-config-row] {
-    margin-top: 12px; padding: 0 12px; color: var(--kv-accent); font: 600 13px/32px system-ui, sans-serif;
+.key-value-editor button[data-remove-config-row]::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 12%, transparent);
 }
-.key-value-editor button:hover { border-color: currentColor; }
+.key-value-editor button[data-remove-config-row]:is(:hover, :focus-visible) { color: var(--kv-danger); }
+.key-value-editor button[data-add-config-row] {
+    margin-top: 12px;
+    padding: 0 12px;
+    border: 1px solid var(--kv-line);
+    border-radius: 6px;
+    color: var(--kv-accent);
+    background: var(--kv-paper);
+    font: inherit;
+    font-size: 13px;
+    line-height: 32px;
+    cursor: pointer;
+}
+.key-value-editor button[data-add-config-row]:hover { border-color: currentColor; }
 @container (max-width: 540px) {
-    .key-value-row .kv-inputs { grid-template-columns: minmax(0, 1fr) 30px; gap: 9px; }
+    .key-value-row .kv-inputs { grid-template-columns: minmax(0, 1fr) 24px; gap: 9px; }
     .kv-inputs button[data-remove-config-row] { grid-column: 2; grid-row: 1; }
     .kv-control { grid-column: 1 / -1; }
 }

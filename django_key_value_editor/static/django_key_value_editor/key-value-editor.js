@@ -240,7 +240,7 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         if (!meta || meta.writeOnly) return;
         if (meta.default !== undefined) {
             const value = document.createElement('code');
-            value.textContent = 'Default: ' + stringifyValue(meta.default);
+            value.textContent = 'Default: ' + (meta.default === '' ? '""' : stringifyValue(meta.default));
             help.append(value);
         }
         if (meta.example) help.append(meta.example);
@@ -280,9 +280,7 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
             const title = row.querySelector('label') || document.createElement('label');
             input.id = widgetId + '_value_' + ensureRowId(row);
             title.htmlFor = input.id;
-            const strong = document.createElement('strong');
-            strong.textContent = label;
-            title.replaceChildren(strong);
+            title.textContent = label;
             keyInput.after(title);
         }
         controls.replaceChildren(input);
