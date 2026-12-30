@@ -1,0 +1,44 @@
+django_key_value_widget/widgets.py
+  s_bb0652782b83ed::t_bf93c142ff9879 3,25,32-35,38-48,50-51,80,82,99,109-110,115,124-130,132
+django_key_value_widget/static/django_key_value_widget/key-value-editor.css
+  s_4d5480e7cb9b7a::t_a33b40217b7c6b 3-9,11,14-27,29-36,38,40-120,122-124
+tests/test_widgets.py
+  s_cad17d8a303d4d::t_7ec0465a462686 13-19,21-28,30-35,37-43,45-50,52,56-58,64,71,82,89,109,111-115,123-124,127-130,132-139,144,153-155,181,199,201-202
+  s_4d5480e7cb9b7a::t_5eea13e5098869 20,29,36,44,51,110
+README.md
+  s_cad17d8a303d4d::t_026e8afd13ec41 7,18,36-44,50
+django_key_value_widget/static/django_key_value_widget/key-value-editor.js
+  s_cad17d8a303d4d::t_22fbf00cebf6fd 23-28,208-212,214-217,219-220,223-229,232-254,256-303,305-352,357,359-366,370-373,377-379,384-386,392-402,406-414,429-448,450,452-454,467-469,522,538,547-550
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5760ce88d8e9ce5128f5ddd449d7b5f55b840332",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_bb0652782b83ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5e4-2874-7dc0-9d92-a35bbfb52cc0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_cad17d8a303d4d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8f0-2d54-7941-b96e-44ff959da85f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
