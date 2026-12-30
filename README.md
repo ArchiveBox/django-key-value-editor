@@ -4,7 +4,9 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🗝️ Edit a Django JSONField one row at a time. JSON Schema properties turn into switches, selects, multiselects, sliders and masked inputs. You can also type your own keys.
+🗝️ How long should a login last? A Django form can keep this setting and others in a single `JSONField`, which accepts a dictionary of names and values. Editing that dictionary as text means one missing comma can prevent the entire form from saving.
+
+A separate form field for each setting works well when the choices are fixed. When they vary, this **widget** (the part of a form that displays an input) gives each setting a row. A JSON Schema describes which rows get switches, dropdowns, sliders or masked inputs.
 
 ![A Django session settings form with typed fields and a masked secret key](docs/images/settings.png)
 
@@ -19,7 +21,7 @@ flowchart LR
     B --> D["Django JSONField"]
 ```
 
-Add `"django_key_value_widget"` to `INSTALLED_APPS` and include `{{ form.media }}` in your template.
+Add `"django_key_value_widget"` to `INSTALLED_APPS` in `settings.py`. Include `{{ form.media }}` in your template to load the widget’s scripts and styles. Here is a form with a few of the settings shown above.
 
 ```python
 from django import forms
@@ -49,6 +51,12 @@ class SessionForm(forms.Form):
 
 Use `title`, `description`, `examples`, `default` and `docs_url` for inline help. Numeric properties with `unit` set to `s`, `ms` or `B` let users change display units while keeping the stored unit. Set `additionalProperties` to `False` to limit the editor to known keys. Enforce constraints in your Django form on save.
 
+In the [working form](tests/test_widgets.py), an administrator can give someone 24 hours to reset their password and set the in-memory upload threshold to 8 MiB. Django receives 86,400 seconds and 8,388,608 bytes.
+
+![Choosing hours for the reset link and MiB for file uploads](docs/images/units.png)
+
 To keep an existing secret when its input is blank, call `restore_masked_config_values(form.cleaned_data["config"], stored, is_sensitive=is_sensitive)` with the previously saved dictionary. Deleting the row removes the key.
 
 <img src="docs/images/mobile.png" alt="A negative session lifetime highlighted on a phone-sized screen" width="390">
+
+See [Django’s widget guide](https://docs.djangoproject.com/en/5.2/ref/forms/widgets/) and [ArchiveBox’s settings editor](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/base_models/admin.py). For forms with nested objects and arrays, see django-jsonform ([PyPI](https://pypi.org/project/django-jsonform/), [GitHub](https://github.com/bhch/django-jsonform)).

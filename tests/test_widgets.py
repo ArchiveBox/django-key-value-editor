@@ -142,6 +142,10 @@ def test_session_settings(live_server):
         page.locator(".kv-key").last.fill("SESSION_SAVE_EVERY_REQUEST")
         page.locator(".kv-value").last.fill("true")
         page.locator("[data-remove-config-row]").nth(len(PROPERTIES)).click()
+        # Show the same settings after correcting the lifetime and choosing display units.
+        page.set_viewport_size({"width": 920, "height": 750})
+        page.get_by_role("heading").click()
+        page.screenshot(path=images / "units.png", full_page=True)
         with page.expect_response(live_server.url + "/") as response:
             page.get_by_role("button", name="Save").click()
         assert response.value.json() == {
