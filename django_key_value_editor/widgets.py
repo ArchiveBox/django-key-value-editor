@@ -15,8 +15,8 @@ class KeyValueWidget(forms.Widget):
     lazy_options = False
 
     class Media:
-        css: ClassVar = {"all": ["django_key_value_widget/key-value-editor.css"]}
-        js: ClassVar = [forms.Script("django_key_value_widget/key-value-editor.js", defer=True)]
+        css: ClassVar = {"all": ["django_key_value_editor/key-value-editor.css"]}
+        js: ClassVar = [forms.Script("django_key_value_editor/key-value-editor.js", defer=True)]
 
     def __init__(
         self,

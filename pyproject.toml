@@ -1,5 +1,5 @@
 [project]
-name = "django-key-value-widget"
+name = "django-key-value-editor"
 version = "0.1.0"
 description = "A key-value editor for Django JSON fields"
 readme = "README.md"
@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.urls]
-Source = "https://github.com/ArchiveBox/django-key-value-widget"
+Source = "https://github.com/ArchiveBox/django-key-value-editor"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff", "pytest-django", "playwright"]

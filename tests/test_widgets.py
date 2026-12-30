@@ -8,7 +8,7 @@ from django.template import RequestContext, Template
 from django.urls import path
 from playwright.sync_api import expect, sync_playwright
 
-from django_key_value_widget.widgets import KeyValueWidget, restore_masked_config_values
+from django_key_value_editor.widgets import KeyValueWidget, restore_masked_config_values
 
 PROPERTIES = {
     "SESSION_COOKIE_NAME": {

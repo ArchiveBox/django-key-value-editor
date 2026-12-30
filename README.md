@@ -1,6 +1,6 @@
-# django-key-value-widget
+# django-key-value-editor
 
-[![Tests](https://github.com/ArchiveBox/django-key-value-widget/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ArchiveBox/django-key-value-widget/actions/workflows/tests.yml)
+[![Tests](https://github.com/ArchiveBox/django-key-value-editor/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ArchiveBox/django-key-value-editor/actions/workflows/tests.yml)
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
@@ -13,20 +13,20 @@ An optional JSON Schema turns values into switches, dropdowns, sliders and maske
 1. **Install**
 
    ```sh
-   uv add git+https://github.com/ArchiveBox/django-key-value-widget.git
+   uv add git+https://github.com/ArchiveBox/django-key-value-editor.git
    ```
 
 2. **`settings.py`**
 
    ```python
-   INSTALLED_APPS += ["django_key_value_widget"]
+   INSTALLED_APPS += ["django_key_value_editor"]
    ```
 
 3. **`forms.py`**
 
    ```python
    from django import forms
-   from django_key_value_widget.widgets import KeyValueWidget
+   from django_key_value_editor.widgets import KeyValueWidget
 
 
    class SettingsForm(forms.Form):
