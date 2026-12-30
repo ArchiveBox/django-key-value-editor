@@ -1,0 +1,59 @@
+.key-value-editor {
+    container-type: inline-size;
+}
+
+.key-value-editor * {
+    box-sizing: border-box;
+}
+
+.key-value-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 510px), 1fr));
+    gap: 12px;
+}
+
+.key-value-row {
+    margin: 0 !important;
+    padding: 12px;
+    border: 1px solid light-dark(#e2e8f0, #475569);
+    border-radius: 8px;
+    background: light-dark(#fbfdff, #18212b);
+}
+
+.kv-inputs {
+    display: grid !important;
+    grid-template-columns: minmax(180px, 0.42fr) minmax(260px, 1fr) 34px;
+    gap: 10px !important;
+    align-items: center !important;
+}
+
+.kv-key,
+.kv-value {
+    width: 100% !important;
+    min-width: 0;
+    flex: none !important;
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+    padding: 8px 10px !important;
+}
+
+.kv-help {
+    margin-top: 7px !important;
+    color: light-dark(#526070, #cbd5e1) !important;
+    font-size: 12px !important;
+    line-height: 1.35;
+}
+
+@container (max-width: 540px) {
+    .kv-inputs {
+        grid-template-columns: minmax(0, 1fr) 34px;
+    }
+
+    .kv-inputs button[data-remove-config-row] {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .kv-value { grid-column: 1 / -1; }
+
+}
