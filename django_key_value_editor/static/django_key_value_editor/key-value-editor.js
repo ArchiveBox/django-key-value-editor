@@ -2,7 +2,7 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
     const hidden = editor.querySelector('input[type="hidden"][name]');
     const widgetId = hidden.id;
     const configMeta = JSON.parse(editor.querySelector('script[type="application/json"]').textContent);
-    var rowCounter = 0;
+    var rowCounter = editor.querySelectorAll('.key-value-row').length;
 
     function stringifyValue(value) {
         return typeof value === 'string' ? value : JSON.stringify(value);
@@ -205,12 +205,6 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         return row.dataset.rowId;
     }
 
-    const units = {
-        s: [['ms', .001], ['seconds', 1], ['minutes', 60], ['hours', 3600], ['days', 86400]],
-        B: [['bytes', 1], ['KB', 1000], ['KiB', 1024], ['MB', 1e6], ['MiB', 1048576], ['GB', 1e9], ['GiB', 1073741824], ['TB', 1e12], ['TiB', 1099511627776]]
-    };
-    const tidy = number => Number(number.toPrecision(15));
-
     function readKey(input) {
         // Spaces can be significant in a stored JSON property name.
         return input.type === 'hidden' ? input.value : input.value.trim();
@@ -221,7 +215,6 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         if (input.multiple) {
             return JSON.stringify(Array.from(input.selectedOptions, option => JSON.parse(option.dataset.json)));
         }
-        if (input.dataset.factor && input.value) return String(tidy(Number(input.value) * Number(input.dataset.factor)));
         return input.value;
     }
 
@@ -274,11 +267,11 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         const input = document.createElement(sensitive ? 'input' : choices?.length ? 'select' :
             multiple || types.includes('object') || raw.includes('\n') ? 'textarea' : 'input');
         input.className = 'kv-value';
+        input.id = widgetId + '_value_' + ensureRowId(row);
         input.setAttribute('aria-label', label);
         if (keyInput.type === 'hidden') {
             // Only Add row opens a key field. Saved and linked values keep their original key.
-            const title = row.querySelector('label') || document.createElement('label');
-            input.id = widgetId + '_value_' + ensureRowId(row);
+            const title = row.querySelector(':scope > label') || document.createElement('label');
             title.htmlFor = input.id;
             title.textContent = label;
             keyInput.after(title);
@@ -324,43 +317,35 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
                 input.step = step;
                 if (meta.minimum != null) input.min = meta.minimum;
                 if (meta.maximum != null) input.max = meta.maximum;
-                if (input.min && input.max && meta.maximum > meta.minimum) {
-                    const slider = document.createElement('input');
-                    slider.type = 'range';
-                    slider.min = input.min;
-                    slider.max = input.max;
-                    slider.step = step;
-                    slider.value = raw || meta.default || input.min;
-                    slider.setAttribute('aria-label', label + ' slider');
-                    controls.prepend(slider);
-                    slider.addEventListener('input', () => {
-                        input.value = tidy(Number(slider.value) / Number(input.dataset.factor || 1));
-                        input.dispatchEvent(new Event('input', {bubbles: true}));
-                    });
-                    input.addEventListener('input', () => { slider.value = readValue(input); });
-                }
-                const group = meta.unit === 'ms' ? units.s : Object.hasOwn(units, meta.unit) && units[meta.unit];
-                if (group) {
-                    const select = document.createElement('select');
-                    select.setAttribute('aria-label', label + ' unit');
-                    for (const [unit, scale] of group) {
-                        const factor = scale / (meta.unit === 'ms' ? .001 : 1);
-                        select.add(new Option(unit, factor, false, factor === 1));
-                    }
-                    // Changing the display unit alone must not edit the stored value.
-                    select.addEventListener('change', () => {
-                        const value = readValue(input);
-                        const factor = Number(select.value);
-                        input.dataset.factor = factor;
-                        input.step = step === 'any' ? step : tidy(step / factor);
-                        if (meta.minimum != null) input.min = tidy(meta.minimum / factor);
-                        if (meta.maximum != null) input.max = tidy(meta.maximum / factor);
-                        if (value !== '') input.value = tidy(Number(value) / factor);
-                    });
-                    controls.append(select);
+                if (['ms','s','B'].includes(meta.unit)) {
+                    input.dataset.quantityKind = meta.unit === 'B' ? 'bytes' : 'duration';
+                    input.dataset.baseUnit = meta.unit;
+                    input.dataset.quantityInteger = String(step !== 'any');
+                    input.dataset.quantitySlider = 'true';
                 }
             }
             input.value = raw;
+        }
+        enhanceNumber(input);
+    }
+
+    function enhanceNumber(input) {
+        if (input.dataset.quantityKind) {
+            window.refreshQuantities(input);
+        } else if (input.type === 'number' && input.min && input.max && Number(input.max) > Number(input.min)) {
+            const slider = document.createElement('input');
+            slider.type = 'range';
+            slider.min = input.min;
+            slider.max = input.max;
+            slider.step = input.step;
+            slider.value = input.value || input.min;
+            slider.setAttribute('aria-label', input.getAttribute('aria-label') + ' slider');
+            input.before(slider);
+            slider.addEventListener('input', () => {
+                input.value = slider.value;
+                input.dispatchEvent(new Event('input', {bubbles: true}));
+            });
+            input.addEventListener('input', () => { slider.value = input.value; });
         }
     }
 
@@ -394,7 +379,13 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
     function initializeRows() {
         editor.querySelectorAll('.key-value-row').forEach(row => {
             const input = row.querySelector('.kv-value');
-            configureValueInput(row, input.defaultValue);
+            const key = readKey(row.querySelector('.kv-key'));
+            const meta = getMetaForKey(key);
+            const label = row.querySelector(':scope > label');
+            input.setAttribute('aria-label', label.textContent.trim());
+            setRowHelp(row, key, meta);
+            input.setAttribute('aria-describedby', row.querySelector('.kv-help').id);
+            enhanceNumber(input);
             applyValueValidation(row);
         });
     }
@@ -426,6 +417,11 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         }
         editor.querySelector('.key-value-rows').append(row);
         configureValueInput(row, raw);
+        // Only a row opened with Add row can always be discarded. Values
+        // loaded later by the form use the same policy as server-rendered rows.
+        if (key !== undefined && !editor.hasAttribute('data-can-remove')) {
+            row.querySelector('[data-remove-config-row]').remove();
+        }
         if (key === undefined) keyInput.focus();
         return row;
     }

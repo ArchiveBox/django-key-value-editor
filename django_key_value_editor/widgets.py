@@ -8,6 +8,8 @@ from django.http import QueryDict
 from django.utils.html import json_script
 from django.utils.safestring import SafeString, mark_safe
 
+from .fields import config_field, render_config_field
+
 
 class KeyValueWidget(forms.Widget):
     """Edit a JSON object as key-value rows with optional field metadata."""
@@ -15,22 +17,28 @@ class KeyValueWidget(forms.Widget):
     lazy_options = False
 
     class Media:
-        css: ClassVar = {"all": ["django_key_value_editor/key-value-editor.css"]}
-        js: ClassVar = [forms.Script("django_key_value_editor/key-value-editor.js", defer=True)]
+        css: ClassVar = {
+            "all": ["django_key_value_editor/config.css", "plugins/config-quantity.css", "django_key_value_editor/key-value-editor.css"]
+        }
+        js: ClassVar = [
+            forms.Script(path, defer=True) for path in ("plugins/config-quantity.js", "django_key_value_editor/key-value-editor.js")
+        ]
 
     def __init__(
         self,
         attrs=None,
         *,
+        can_remove: bool = False,
         schema: Mapping[str, Any] | None = None,
         is_sensitive: Callable[[str], bool] | None = None,
         excluded_keys: frozenset[str] = frozenset(),
     ):
         super().__init__(attrs)
+        self.can_remove = can_remove
         self.excluded_keys = excluded_keys
         self.is_sensitive = is_sensitive
         self.schema = schema or {}
-        self.datalist_options, self.config_options_script = self.render_options(
+        self.datalist_options, self.config_options_script, self.properties = self.render_options(
             self.schema.get("properties", {}), excluded_keys, is_sensitive
         )
 
@@ -50,7 +58,7 @@ class KeyValueWidget(forms.Widget):
             f'<option value="{cls._escape(key)}">{cls._escape(str(prop.get("title") or prop.get("description") or prop.get("type", ""))[:60])}</option>'
             for key, prop in sorted(visible.items())
         )
-        return datalist_options, json_script(visible)
+        return datalist_options, json_script(visible), visible
 
     def _parse_value(self, value: object) -> dict[str, object]:
         # Parse JSON value to dict
@@ -79,17 +87,16 @@ class KeyValueWidget(forms.Widget):
 
         closed = self.schema.get("additionalProperties") is False
         html = f'''
-        <div id="{widget_id}_container" class="key-value-editor"{" data-closed" if closed else ""}>
+        <div id="{widget_id}_container" class="key-value-editor"{" data-closed" if closed else ""}{" data-can-remove" if self.can_remove else ""}>
             {"<noscript>" if self.lazy_options else ""}<datalist id="{widget_id}_keys">
                 {self.datalist_options}
             </datalist>{"</noscript>" if self.lazy_options else ""}
-            <div id="{widget_id}_rows" class="key-value-rows">
+            <div id="{widget_id}_rows" class="key-value-rows plugin-config-grid">
         '''
 
         # Render existing key-value pairs
-        for key, val in data.items():
-            val_str = json.dumps(val) if not isinstance(val, str) else val
-            html += self._render_row(widget_id, key, val_str, original_json=json.dumps(val))
+        for index, (key, val) in enumerate(data.items()):
+            html += self._render_row(widget_id, key, val, index)
 
         html += f'''
             </div>
@@ -101,35 +108,39 @@ class KeyValueWidget(forms.Widget):
         '''
         return mark_safe(html)
 
-    def _render_row(self, widget_id: str, key: str, value: str, original_json: str | None = None) -> str:
-        # The stored value must stay out of both the input and the JSON
-        # used for unchanged rows. Restore blank masks on the server.
-        prop = self.schema.get("properties", {}).get(key, {})
-        is_sensitive = (isinstance(prop, Mapping) and prop.get("writeOnly")) or (self.is_sensitive and self.is_sensitive(key))
-        has_value = bool(value)
-        if is_sensitive:
-            input_type = "password"
-            rendered_value = ""
-            placeholder = "Leave blank to keep current value" if has_value else "Value"
-            extra_attrs = ' autocomplete="off" data-sensitive="1"' + (' data-had-value="1"' if has_value else "")
-        else:
-            input_type = "text"
-            rendered_value = self._escape(value)
-            placeholder = "value"
-            extra_attrs = ""
-        original_attr = f' data-original-json="{self._escape(original_json)}"' if original_json is not None and not is_sensitive else ""
-        return f'''
-            <div class="key-value-row"{original_attr}>
-                <div class="kv-inputs">
-                    <input type="{"hidden" if original_json is not None else "text"}" class="kv-key" value="{self._escape(key)}" placeholder="Key" aria-label="Key" list="{widget_id}_keys">
-                    <div class="kv-control">
-                        <input type="{input_type}" class="kv-value" aria-label="Value" value="{rendered_value}" placeholder="{self._escape(placeholder)}"{extra_attrs}>
-                    </div>
-                    <button type="button" data-remove-config-row aria-label="Remove row">−</button>
-                </div>
-                <div class="kv-help"></div>
-            </div>
-        '''
+    def _render_row(self, widget_id, key, value, index=None):
+        # The JSON field and regular Django settings forms share the same template.
+        # Only the hidden JSON field is submitted, so its children have no name.
+        prop = self.properties.get(key, {})
+        sensitive = bool(prop.get("writeOnly") or (self.is_sensitive and self.is_sensitive(key)))
+        field = config_field(key, prop, value, input_name=f"{widget_id}_value_{index}", is_sensitive=sensitive)
+        if not sensitive:
+            if isinstance(value, (list, dict)) and field["kind"] != "select" or isinstance(value, str) and "\n" in value:
+                field["kind"] = "json"
+            if not prop and not isinstance(value, str):
+                field["value"] = json.dumps(value)
+            if field["kind"] == "select":
+                # A saved value can predate a change to the schema. Showing the
+                # first option instead would misrepresent the stored selection.
+                choices = {option["value"] for option in field["options"]}
+                for item in value if isinstance(value, list) else [value]:
+                    if str(item) not in choices:
+                        field["options"].append({"value": str(item), "label": str(item), "json": json.dumps(item), "selected": True})
+            if field["kind"] == "boolean" and isinstance(value, str):
+                field["checked"] = value.lower() in ("true", "1")
+        return render_config_field(
+            {
+                "field": field,
+                "widget_id": widget_id,
+                "json_editor": True,
+                "blank": index is None,
+                "can_remove": self.can_remove,
+                "saved": bool(value),
+                "original_json": None if sensitive or index is None else json.dumps(value),
+            },
+            # Unknown keys can contain arbitrary private data.
+            cache=index is None or (key in self.properties and not sensitive),
+        )
 
     @staticmethod
     def _escape(s: object) -> str:

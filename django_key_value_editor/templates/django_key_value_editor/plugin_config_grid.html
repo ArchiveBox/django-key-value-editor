@@ -1,0 +1,62 @@
+<section id="plugin-settings" class="plugin-config-form" aria-label="Settings">
+    {% for key in plugin_groups.0.changed_keys %}<input type="hidden" name="settings_changed" value="{{ key }}">{% endfor %}
+    <aside class="plugin-settings-sidebar">
+        {% if not hide_settings_heading %}<div class="plugin-settings-sidebar-heading">Settings</div>{% endif %}
+        <div class="plugin-settings-search">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg>
+            <input type="search" aria-label="Search plugin settings" placeholder="Search settings" autocomplete="off" disabled>
+        </div>
+        <div class="plugin-settings-tabs" role="tablist" aria-label="Plugins" aria-orientation="vertical">
+            {% for group in plugin_groups %}{% if group.plugins %}
+            <div class="plugin-settings-nav-group">
+                {% if group.title %}<div class="plugin-settings-category">{{ group.title }}</div>{% endif %}
+                {% for plugin in group.plugins %}
+                <div class="plugin-settings-nav-row">
+                <button type="button" role="tab" disabled id="plugin-tab-{{ group.field_name }}-{{ plugin.name }}" aria-controls="plugin-panel-{{ group.field_name }}-{{ plugin.name }}" aria-selected="{% if plugin.selected %}true{% else %}false{% endif %}" tabindex="{% if plugin.selected %}0{% else %}-1{% endif %}" data-plugin="{{ plugin.name }}">
+                    {{ plugin.label }}
+                </button>
+                {% if group.show_selectors or plugin.enabled_field %}
+                <input type="checkbox" role="switch" class="plugin-sidebar-toggle" disabled{% if plugin.enabled_field.environment %} data-environment{% endif %} data-plugin="{{ plugin.name }}" aria-label="Enable {{ plugin.name }} from sidebar" {% if group.show_selectors and plugin.checked or not group.show_selectors and plugin.enabled_field.checked %}checked{% endif %}>
+                {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}{% endfor %}
+        </div>
+    </aside>
+    <div class="plugin-settings-content">
+        <div class="plugin-settings-empty" role="status" hidden><span aria-hidden="true">⌕</span><strong>No settings found</strong><p>Try a different search.</p></div>
+        {% for group in plugin_groups %}{% if group.plugins %}
+        <div class="plugin-group"{% if group.dom_id %} id="{{ group.dom_id }}"{% endif %}>
+            {% for plugin in group.plugins %}
+            <section{% if plugin.selected %} data-initial-panel{% endif %} class="plugin-card{% if plugin.system_default %} system-defaults{% endif %}" role="tabpanel" tabindex="0" id="plugin-panel-{{ group.field_name }}-{{ plugin.name }}" aria-labelledby="plugin-tab-{{ group.field_name }}-{{ plugin.name }}" data-plugin-name="{{ plugin.name }}"{% if plugin.enabled_config_key %} data-plugin-enabled-key="{{ plugin.enabled_config_key }}"{% endif %}>
+                <header class="plugin-card-main">
+                    {% if group.title %}<div class="plugin-settings-breadcrumb">{{ group.title }}</div>{% endif %}
+                    <div class="plugin-title-row">
+                        <div class="plugin-card-label">{{ plugin.label }} {% include "plugins/config_environment.html" with key=plugin.enabled_field.environment only %}</div>
+                        {% if group.show_selectors %}
+                        <input type="checkbox" role="switch" aria-label="Enable {{ plugin.name }}" name="{{ group.field_name }}" value="{{ plugin.name }}" id="{{ plugin.checkbox_id }}" class="plugin-section-toggle plugin-title-toggle" {% if plugin.checked %}checked{% endif %}>
+                        {% endif %}
+                        {% if plugin.enabled_field %}{% with field=plugin.enabled_field %}
+                        <input type="hidden" name="{{ field.input_name }}" value="false">
+                        <input type="checkbox" role="switch" aria-label="Enable {{ plugin.name }}" class="plugin-config-input plugin-title-toggle"{% if field.environment %} disabled data-environment{% endif %} data-config-key="{{ field.key }}" name="{{ field.input_name }}" id="id_{{ field.input_name }}" value="true" {% if field.checked %}checked{% endif %}{% if group.show_selectors %} hidden{% endif %}>
+                        {% endwith %}{% endif %}
+                    </div>
+                    <p class="plugin-choice-description">{{ plugin.description }}</p>
+                    {% if plugin.enabled_field and not group.show_selectors %}{% include "plugins/config_meta.html" with field=plugin.enabled_field %}{% endif %}
+                    {% if plugin.docs_url %}<div class="plugin-settings-links"><a href="{{ plugin.docs_url }}" target="_blank" rel="noopener noreferrer">Docs ↗</a><a href="{{ plugin.source_url }}" target="_blank" rel="noopener noreferrer">Source ↗</a></div>{% endif %}
+                    {% block preview %}{% endblock %}
+                </header>
+                <div class="plugin-config-details">
+                    {% block fields %}
+                    <div class="plugin-config-grid">
+                        {% for field in plugin.config_fields %}{% include "plugins/config_field.html" %}{% endfor %}
+                    </div>
+                    {% endblock %}
+                </div>
+            </section>
+            {% endfor %}
+        </div>
+        {% endif %}{% endfor %}
+    </div>
+</section>

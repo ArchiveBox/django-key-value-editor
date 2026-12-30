@@ -4,9 +4,12 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🗝️ Edit a JSON object as key-value rows in a Django form. Edit values by name, remove a setting or choose **+ Add row** to enter a custom key.
+🗝️ Build searchable settings panels or edit a JSON object in a Django form. A JSON Schema describes each setting once. Both views use the same labels, switches, dropdowns, sliders and unit selectors.
 
-JSON Schema supplies readable labels, descriptions, defaults and controls such as switches, dropdowns and sliders. The original key appears under each saved setting.
+![Django session settings with searchable tabs, a lifetime slider and switches](docs/images/panels.png)
+
+- **Settings panels** group related options into tabs. [Build fields with `config_field()`](tests/test_widgets.py#L101) and pass `plugin_groups` to [the panel template](django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html).
+- **JSON fields** show the saved values by name. Choose **+ Add row** to enter a custom key.
 
 ![A Django session settings form with typed fields and a masked secret key](docs/images/settings.png)
 
@@ -33,6 +36,7 @@ JSON Schema supplies readable labels, descriptions, defaults and controls such a
        config = forms.JSONField(
            initial={"SESSION_COOKIE_SECURE": True},
            widget=KeyValueWidget(
+               can_remove=True,
                schema={
                    "properties": {
                        "SESSION_COOKIE_SECURE": {
@@ -42,7 +46,7 @@ JSON Schema supplies readable labels, descriptions, defaults and controls such a
                            "default": False,
                        },
                    }
-               }
+               },
            ),
        )
    ```
@@ -66,6 +70,10 @@ flowchart LR
 ```
 
 - `KeyValueWidget(schema=...)` selects controls from the schema’s `properties`.
+- `can_remove=True` lets people remove saved entries. By default, only new rows have a remove button.
+
+![A new file upload limit with an editable key and remove button](docs/images/custom.png)
+
 - `additionalProperties: false` limits the editor to known keys. Validate submitted values in the Django form.
 - `unit` accepts `s`, `ms` or `B`. Users can choose display units while the stored values keep their original units.
 

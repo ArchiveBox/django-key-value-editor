@@ -8,6 +8,7 @@ from django.template import RequestContext, Template
 from django.urls import path
 from playwright.sync_api import expect, sync_playwright
 
+from django_key_value_editor.fields import config_field
 from django_key_value_editor.widgets import KeyValueWidget, restore_masked_config_values
 
 PROPERTIES = {
@@ -61,6 +62,10 @@ def is_sensitive(key):
 
 
 class SessionForm(forms.Form):
+    config = forms.JSONField(widget=KeyValueWidget(schema=SCHEMA, can_remove=True))
+
+
+class UploadForm(forms.Form):
     config = forms.JSONField(widget=KeyValueWidget(schema=SCHEMA))
 
 
@@ -70,7 +75,8 @@ def sessions(request, prefix=None):
         if prefix
         else {key: getattr(settings, key) for key in PROPERTIES}
     )
-    form = SessionForm(request.POST or None, prefix=prefix, initial={"config": saved})
+    form_class = UploadForm if prefix else SessionForm
+    form = form_class(request.POST or None, prefix=prefix, initial={"config": saved})
     if form.is_valid():
         config = restore_masked_config_values(form.cleaned_data["config"], saved, is_sensitive=is_sensitive)
         if "SECRET_KEY" in saved:
@@ -92,7 +98,85 @@ def sessions(request, prefix=None):
     return HttpResponse(template.render(RequestContext(request, {"form": form})))
 
 
-urlpatterns = [path("", sessions), path("uploads/", sessions, {"prefix": "uploads"})]
+def panels(request):
+    if request.method == "POST":
+        return JsonResponse({key: request.POST[key] for key in PROPERTIES if key in request.POST})
+    sections = [
+        (
+            "Sessions",
+            {
+                "SESSION_COOKIE_NAME": PROPERTIES["SESSION_COOKIE_NAME"],
+                "SESSION_COOKIE_AGE": {
+                    **PROPERTIES["SESSION_COOKIE_AGE"],
+                    "unit": "s",
+                    "description": "How long the browser keeps the session cookie.",
+                },
+                "SESSION_COOKIE_SAMESITE": {
+                    **PROPERTIES["SESSION_COOKIE_SAMESITE"],
+                    "description": "Controls when the browser includes the cookie in requests from other sites.",
+                },
+                "SESSION_COOKIE_SECURE": PROPERTIES["SESSION_COOKIE_SECURE"],
+                "SESSION_EXPIRE_AT_BROWSER_CLOSE": {"title": "Sign out when the browser closes", "type": "boolean", "default": False},
+                "SESSION_SAVE_EVERY_REQUEST": {
+                    "title": "Save on every request",
+                    "type": "boolean",
+                    "description": "Refresh the session expiry even when the session data stays the same.",
+                    "default": False,
+                },
+            },
+        ),
+        ("File uploads", {"FILE_UPLOAD_MAX_MEMORY_SIZE": PROPERTIES["FILE_UPLOAD_MAX_MEMORY_SIZE"]}),
+        ("Passwords", {"PASSWORD_RESET_TIMEOUT": {**PROPERTIES["PASSWORD_RESET_TIMEOUT"], "maximum": 604800}}),
+        ("Languages", {"LANGUAGES_BIDI": PROPERTIES["LANGUAGES_BIDI"]}),
+    ]
+    plugins = [
+        {
+            "name": title.lower().replace(" ", "-"),
+            "label": title,
+            "selected": i == 0,
+            "config_fields": [config_field(key, schema, getattr(settings, key)) for key, schema in properties.items()],
+        }
+        for i, (title, properties) in enumerate(sections)
+    ]
+    template = Template("""
+        <!doctype html>
+        {% load static %}
+        <title>Django settings</title>
+        <style>body { margin: 20px; }</style>
+        <link rel="stylesheet" href="{% static 'django_key_value_editor/config.css' %}">
+        <link rel="stylesheet" href="{% static 'plugins/config-quantity.css' %}">
+        <script defer src="{% static 'plugins/config-quantity.js' %}"></script>
+        <script defer src="{% static 'plugins/config.js' %}"></script>
+        <form method="post">{% csrf_token %}
+            {% include "django_key_value_editor/plugin_config_grid.html" %}
+            <p><button type="submit">Save</button></p>
+        </form>
+    """)
+    return HttpResponse(template.render(RequestContext(request, {"plugin_groups": [{"field_name": "settings", "plugins": plugins}]})))
+
+
+urlpatterns = [path("", sessions), path("uploads/", sessions, {"prefix": "uploads"}), path("settings/", panels)]
+
+
+def test_settings_panels(live_server):
+    images = Path(os.getenv("SCREENSHOT_DIR", "screenshots"))
+    images.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1240, "height": 800})
+        page.goto(live_server.url + "/settings/")
+        page.get_by_role("tab", name="Sessions").click()
+        page.locator("#id_SESSION_COOKIE_SECURE").check()
+        page.locator(".config-quantity-value:visible").fill("7")
+        page.get_by_role("tab", name="Sessions").click()
+        page.screenshot(path=images / "panels.png", animations="disabled")
+        page.get_by_role("tab", name="File uploads").click()
+        expect(page.locator("[name=FILE_UPLOAD_MAX_MEMORY_SIZE]")).to_have_value(str(settings.FILE_UPLOAD_MAX_MEMORY_SIZE))
+        page.get_by_role("searchbox").fill("Reset link")
+        expect(page.get_by_role("tab", name="Passwords")).to_have_attribute("aria-selected", "true")
+        page.get_by_role("button", name="Save").click()
+        assert '"SESSION_COOKIE_AGE": "604800"' in page.locator("body").inner_text()
+        browser.close()
 
 
 def test_session_settings(live_server):
@@ -106,26 +190,26 @@ def test_session_settings(live_server):
         expect(page.locator("input[type=password]")).to_have_value("")
         expect(page.locator(".kv-key:visible")).to_have_count(0)
         lifetime = page.locator(".key-value-row").nth(1)
-        expect(lifetime.locator("label")).to_have_text("Session lifetime")
+        expect(lifetime.locator(":scope > label")).to_have_text("Session lifetime")
         expect(lifetime.locator(".kv-help code")).to_have_text(["SESSION_COOKIE_AGE", "Default: 1209600"])
         expect(lifetime.locator(".kv-help")).to_have_text("Lifetime in seconds.SESSION_COOKIE_AGEDefault: 1209600")
         age = page.locator(".kv-value").nth(1)
         expect(age).to_have_value(str(settings.SESSION_COOKIE_AGE))
         expect(age).to_have_attribute("type", "number")
-        expect(page.locator("input[type=range]")).to_have_value(str(settings.SESSION_COOKIE_AGE))
+        expect(lifetime.locator("input[type=range]")).to_have_value(str(settings.SESSION_COOKIE_AGE))
         expect(page.get_by_role("link", name="Documentation")).to_have_attribute("href", PROPERTIES["SESSION_COOKIE_NAME"]["docs_url"])
         expect(page.locator(".kv-value").first).to_have_attribute("placeholder", "sessionid")
         page.get_by_role("switch").check()
         page.get_by_role("listbox").select_option(["ar", "he"])
         page.get_by_role("heading").click()
-        page.screenshot(path=images / "settings.png", full_page=True)
+        page.screenshot(path=images / "settings.png", full_page=True, animations="disabled")
         age.fill("-1")
         age.blur()
         expect(age).to_have_attribute("title", "Must be at least 0")
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.locator("body").evaluate("body => body.scrollWidth <= body.clientWidth")
-        page.screenshot(path=images / "mobile.png", full_page=True)
-        page.locator("input[type=range]").fill("86400")
+        page.screenshot(path=images / "mobile.png", full_page=True, animations="disabled")
+        lifetime.locator("input[type=range]").fill("86400")
         expect(age).to_have_value("86400")
         expect(age).to_have_attribute("title", "")
         page.locator("[data-add-config-row]").click()
@@ -146,7 +230,7 @@ def test_session_settings(live_server):
         # Show the same settings after correcting the lifetime and choosing display units.
         page.set_viewport_size({"width": 920, "height": 750})
         page.get_by_role("heading").click()
-        page.screenshot(path=images / "units.png", full_page=True)
+        page.screenshot(path=images / "units.png", full_page=True, animations="disabled")
         page.locator("[data-add-config-row]").click()
         expect(page.locator(".kv-key").last).to_be_focused()
         page.locator(".kv-key").last.fill("SESSION_SAVE_EVERY_REQUEST")
@@ -179,16 +263,26 @@ def test_prefixed_json_field(live_server):
         browser = playwright.chromium.launch()
         page = browser.new_page()
         page.goto(live_server.url + "/uploads/")
+        expect(page.locator("[data-remove-config-row]")).to_have_count(0)
+        page.get_by_role("button", name="+ Add row").click()
+        page.get_by_role("button", name="Remove row").click()
         editor = page.locator(".key-value-editor")
         editor.evaluate("editor => editor.setConfigRow('MEDIA_ROOT', '')")
         editor.evaluate("editor => editor.setConfigRow('FILE_UPLOAD_TEMP_DIR', '/tmp')")
         expect(page.locator(".kv-value").last).to_have_value("/tmp")
+        expect(page.locator("[data-remove-config-row]")).to_have_count(0)
         editor.evaluate("editor => editor.setConfigRow('FILE_UPLOAD_TEMP_DIR', '')")
         expect(page.locator(".kv-key")).to_have_count(3)
         expect(page.locator("label").first).to_have_text("File upload permissions")
         page.locator("[data-add-config-row]").click()
         page.locator(".kv-key").last.fill("FILE_UPLOAD_MAX_MEMORY_SIZE")
-        page.locator(".kv-value").last.fill(str(settings.FILE_UPLOAD_MAX_MEMORY_SIZE))
+        page.locator(".config-quantity-unit").last.select_option("B")
+        page.locator(".config-quantity-value").last.fill(str(settings.FILE_UPLOAD_MAX_MEMORY_SIZE))
+        images = Path(os.getenv("SCREENSHOT_DIR", "screenshots"))
+        images.mkdir(parents=True, exist_ok=True)
+        page.locator(".config-quantity-unit").last.select_option("MiB")
+        page.locator(".key-value-row").last.screenshot(path=images / "custom.png", animations="disabled")
+        expect(page.locator("[data-remove-config-row]")).to_have_count(1)
         with page.expect_response(live_server.url + "/uploads/") as response:
             page.get_by_role("button", name="Save").click()
         assert response.value.json() == {**original, "FILE_UPLOAD_MAX_MEMORY_SIZE": settings.FILE_UPLOAD_MAX_MEMORY_SIZE}

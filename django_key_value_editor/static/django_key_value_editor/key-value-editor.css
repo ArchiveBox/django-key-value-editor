@@ -1,165 +1,64 @@
 .key-value-editor {
-    container-type: inline-size;
     width: 100%;
     min-width: 0;
-    --kv-line: var(--border-color, light-dark(#d0d5dd, #495665));
-    --kv-ink: var(--body-fg, light-dark(#344054, #eee));
-    --kv-muted: var(--body-quiet-color, light-dark(#667085, #bbb));
-    --kv-accent: var(--link-fg, light-dark(#417690, #81d4fa));
-    --kv-danger: var(--error-fg, light-dark(#ba2121, #ff9996));
-    --kv-paper: var(--body-bg, light-dark(white, #181818));
-    font-family: var(--font-family-primary, system-ui, sans-serif);
+    container: plugin-settings / inline-size;
+    font: 14px/1.45 var(--font-family-primary, system-ui, sans-serif);
 }
 .key-value-editor * { box-sizing: border-box; }
-.key-value-rows:not(:empty) {
-    border: 1px solid var(--hairline-color, light-dark(#e4e7ec, #333));
-    border-radius: 10px;
-    background: var(--kv-paper);
-}
-.key-value-editor .key-value-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 24px;
-    column-gap: 18px;
-    align-content: center;
-    margin: 0;
-    padding: 18px;
-}
-.key-value-row + .key-value-row { border-top: 1px solid var(--hairline-color, light-dark(#e4e7ec, #333)); }
-.key-value-row .kv-inputs { display: contents; }
-.key-value-editor .kv-control {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    justify-content: flex-end;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    min-height: 32px;
-}
-.key-value-editor :is(.kv-key, .kv-control > :is(input:not([type=checkbox],[type=range]), select, textarea)) {
-    min-width: 0;
-    width: 100%;
-    min-height: 32px;
-    margin: 0;
-    padding: 6px 9px;
-    border: 1px solid var(--kv-line);
-    border-radius: 6px;
-    background-color: var(--kv-paper);
-    color: var(--kv-ink);
-    font: inherit;
-    font-size: 12px;
-    line-height: 1.4;
-}
-.key-value-editor .kv-inputs .kv-key, .key-value-editor .kv-control textarea {
-    font: 13px/1.5 ui-monospace, monospace;
-}
-.key-value-editor .kv-inputs :focus-visible { outline: 2px solid var(--kv-accent); outline-offset: 2px; }
-.key-value-editor .kv-control textarea { resize: vertical; }
-.key-value-editor .kv-control select[multiple] { padding: 4px; }
-.key-value-editor .kv-control option { padding: 4px 8px; border-radius: 4px; }
-.key-value-editor .kv-control option:checked { background: light-dark(#deedff, #294566); color: var(--kv-accent); }
-.key-value-editor .kv-control select:not(.kv-value) { flex: 0 0 34%; }
-.key-value-editor .kv-control input[type=range] {
-    flex: 1; min-width: 40px; width: 0; margin: 0; padding: 0; accent-color: var(--kv-accent); cursor: pointer;
-}
-.key-value-editor .kv-control input[type=range] + input[type=number] { width: 36%; }
-.key-value-editor .kv-control input[role=switch] {
-    appearance: none;
-    position: relative;
-    width: 40px;
-    height: 24px;
-    padding: 0;
-    margin: 0;
-    background: light-dark(#dedee3, #595961);
-    border: 0;
-    border-radius: 16px;
-    cursor: pointer;
-}
-.key-value-editor .kv-control input[role=switch]::before {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 20px;
-    height: 20px;
-    background: white;
-    border-radius: 50%;
-    box-shadow: 0 1px 3px #0003;
-}
-.key-value-editor .kv-control input[role=switch]:checked { background: var(--kv-accent); }
-.key-value-editor .kv-control input[role=switch]:checked::before { transform: translateX(16px); }
 .key-value-editor .kv-help {
-    display: flex;
     grid-column: 1;
-    grid-row: 2;
+    display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 10px;
     margin-top: 5px;
-    color: var(--kv-muted);
+    color: var(--settings-muted);
     font-size: 11px;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 .key-value-editor .kv-help:empty { display: none; }
-.key-value-editor .kv-inputs > label {
-    align-self: end;
-    width: auto;
-    padding: 0;
+.key-value-editor .kv-help code { color: inherit; font: 11px/1.5 ui-monospace, monospace; background: transparent; padding: 0; }
+.key-value-editor .kv-help a { color: var(--settings-blue); text-decoration: underline; }
+.key-value-editor .kv-help [role=alert] { color: var(--error-fg, #ba2121); font-weight: 600; }
+.key-value-editor .kv-control [aria-invalid=true] { border-color: var(--error-fg, #ba2121) !important; }
+.key-value-editor .kv-control { display: flex; align-items: center; justify-content: flex-end; }
+.key-value-editor .kv-control input[type=range] { flex: 1; min-width: 40px; width: 0; margin-right: 10px; accent-color: var(--settings-blue); }
+:is(#plugin-settings, .key-value-editor) .kv-control input[type=range] + input.kv-value[type=number] { flex: 0 0 100px; }
+.key-value-editor .kv-control .config-quantity { width: 100%; }
+:is(#plugin-settings, .key-value-editor) .kv-control .config-quantity input.config-quantity-value[type=number] { flex: 0 0 80px; border-radius: 6px 0 0 6px; }
+@media (max-width: 700px) {
+    :is(#plugin-settings, .key-value-editor) .kv-control .config-quantity select.config-quantity-unit { min-height: 44px; }
+}
+.key-value-editor .kv-key[type=text], .key-value-editor button[data-add-config-row] {
+    min-width: 0;
+    height: 32px;
     margin: 0;
-    overflow-wrap: anywhere;
-    color: var(--kv-ink);
-    font-size: 13px;
-    font-weight: 550;
+    padding: 6px 9px;
+    border: 1px solid var(--border-color, #d0d5dd);
+    border-radius: 6px;
+    background: var(--body-bg, #fff);
+    color: var(--settings-text);
+    font: 12px/1.4 ui-monospace, monospace;
 }
-.key-value-editor .kv-help code {
-    color: inherit; font: 11px/1.5 ui-monospace, monospace; background: transparent; padding: 0;
-}
-.key-value-editor .kv-help a { color: var(--kv-accent); text-decoration: underline; }
-.key-value-editor .kv-help [role=alert] { color: var(--kv-danger); font-weight: 600; }
-.key-value-editor .kv-inputs .kv-control [aria-invalid=true] { border-color: var(--kv-danger); }
+.key-value-editor button[data-add-config-row] { margin-top: 12px; font: inherit; font-size: 13px; color: var(--settings-blue); cursor: pointer; }
 .key-value-editor button[data-remove-config-row] {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-    align-self: center;
-    position: relative;
-    font: 16px/24px system-ui, sans-serif;
+    color: var(--settings-muted);
+    font: inherit;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    position: absolute;
+    top: calc(50% - 12px);
+    right: 8px;
     width: 24px;
     height: 24px;
-    margin: 0;
-    padding: 0;
-    border: 0;
     border-radius: 50%;
-    color: var(--kv-muted);
-    background: transparent;
-    cursor: pointer;
+    font-size: 16px;
+    background: color-mix(in srgb, currentColor 10%, transparent);
 }
-.key-value-editor button[data-remove-config-row]::before {
-    content: "";
-    position: absolute;
-    inset: 3px;
-    border-radius: 50%;
-    background: color-mix(in srgb, currentColor 12%, transparent);
-}
-.key-value-editor button[data-remove-config-row]:is(:hover, :focus-visible) { color: var(--kv-danger); }
-.key-value-editor button[data-add-config-row] {
-    margin-top: 12px;
-    padding: 0 12px;
-    border: 1px solid var(--kv-line);
-    border-radius: 6px;
-    color: var(--kv-accent);
-    background: var(--kv-paper);
-    font: inherit;
-    font-size: 13px;
-    line-height: 32px;
-    cursor: pointer;
-}
-.key-value-editor button[data-add-config-row]:hover { border-color: currentColor; }
-@container (max-width: 540px) {
-    .key-value-editor .key-value-row { grid-template-columns: minmax(0, 1fr) 24px; padding: 14px; }
-    .key-value-editor button[data-remove-config-row] { grid-column: 2; grid-row: 1; }
-    .key-value-editor .kv-inputs > label { align-self: center; }
-    .key-value-editor .kv-help { grid-column: 1 / -1; }
-    .key-value-editor .kv-control { grid-column: 1 / -1; grid-row: 3; margin-top: 9px; justify-content: start; }
+.key-value-editor .key-value-row:has([data-remove-config-row]) { padding-right: 42px; }
+.key-value-editor button[data-remove-config-row]:is(:hover, :focus-visible) { color: var(--error-fg, #ba2121); }
+@media (hover: hover) {
+    .key-value-row:has(.kv-key[type=hidden]):not(:hover,:focus-within) [data-remove-config-row] { opacity: 0; }
 }
