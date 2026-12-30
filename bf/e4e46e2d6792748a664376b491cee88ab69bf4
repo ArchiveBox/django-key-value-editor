@@ -1,0 +1,43 @@
+django_key_value_editor/fields.py
+  s_d71044dcd6ecd6::t_6483bde09778f4 44-47
+  s_d71044dcd6ecd6::t_a714f5b1063b28 43,151-153
+django_key_value_editor/widgets.py
+  s_d71044dcd6ecd6::t_6483bde09778f4 20,155,171-175
+  s_bb0652782b83ed::t_eaabdfadd143f4 15-19
+django_key_value_editor/__init__.py
+  s_d71044dcd6ecd6::t_1488d95b02c3f5 1-13,19
+  s_d71044dcd6ecd6::t_8db80bc92bbd3b 14-18
+README.md
+  s_d71044dcd6ecd6::t_adf708ef9330d5 114
+  s_d71044dcd6ecd6::t_79869a1739d781 88-90,111-113,115,117,120-122,124-131,133,137-139,142-146,148,150,153-154
+  s_d71044dcd6ecd6::t_a592ee876457d9 116,118-119,132,134-136,141,149,151-152
+  s_d71044dcd6ecd6::t_e352ea38ec9afb 147
+  s_d71044dcd6ecd6::t_8a3dc0c4c395c4 93-105
+  s_d71044dcd6ecd6::t_8db80bc92bbd3b 91,106-110
+  s_d71044dcd6ecd6::t_4cca4f60ca0eb4 92
+  s_d71044dcd6ecd6::t_d5661090568e27 123,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bfe4e46e2d6792748a664376b491cee88ab69bf4",
+  "prompts": {},
+  "sessions": {
+    "s_bb0652782b83ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5e4-2874-7dc0-9d92-a35bbfb52cc0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_d71044dcd6ecd6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c914-4860-70e0-94b0-24e00c70df5f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
