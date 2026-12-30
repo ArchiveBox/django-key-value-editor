@@ -1,0 +1,21 @@
+django_key_value_widget/static/django_key_value_widget/key-value-editor.js
+  s_4d5480e7cb9b7a::t_779efeab09874f 23-24,85-86,218,457-466
+django_key_value_widget/widgets.py
+  s_4d5480e7cb9b7a::t_c87a0ed23a5236 24-25,41-44,52-53,56,87,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e98e1d7d88fb8eef30cbd77de328a2ba35d636b8",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
