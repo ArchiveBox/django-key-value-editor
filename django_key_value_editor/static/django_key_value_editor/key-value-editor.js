@@ -420,19 +420,31 @@ document.querySelectorAll('.key-value-editor').forEach(editor => {
         updateHiddenField();
     }
 
-    // Other form widgets use these hooks to synchronize their structured controls.
-    window['addKeyValueRow_' + widgetId] = addKeyValueRow;
-    window['removeKeyValueRow_' + widgetId] = removeKeyValueRow;
-    window['updateHiddenField_' + widgetId] = updateHiddenField;
-
-    function configRowForKey(key) {
+    function configRowForKey(key, create = true) {
         const row = Array.from(editor.querySelectorAll('.key-value-row')).find(row => row.querySelector('.kv-key').value.trim() === key);
-        if (row) return row;
+        if (row || !create) return row;
         const added = addKeyValueRow();
         added.querySelector('.kv-key').value = key;
         configureValueInput(added);
         return added;
     }
+
+    editor.setConfigRow = (key, value) => {
+        const row = configRowForKey(key, Boolean(value));
+        if (!row) return;
+        const input = row.querySelector('.kv-value');
+        // Initial synchronization must preserve an explicitly empty saved
+        // value. Only remove the row when clearing a previous value.
+        if (!value) {
+            if (input.value) removeKeyValueRow(input);
+            return;
+        }
+        // A linked field can emit both input and change for the same edit.
+        // Avoid rebuilding the form and overwriting unedited JSON on the latter.
+        if (input.value === value) return;
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
 
     // A host can load another record without knowing which controls represent
     // its values. Preserve JSON types even for arbitrary keys and empty arrays.

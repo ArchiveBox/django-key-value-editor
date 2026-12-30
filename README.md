@@ -62,4 +62,4 @@ flowchart LR
 
 <img src="docs/images/mobile.png" alt="A negative session lifetime highlighted on a phone-sized screen" width="390">
 
-[Django widgets](https://docs.djangoproject.com/en/5.2/ref/forms/widgets/) · [Schema and masked values](tests/test_widgets.py) · [ArchiveBox settings editor](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/base_models/admin.py) · django-jsonform ([PyPI](https://pypi.org/project/django-jsonform/), [GitHub](https://github.com/bhch/django-jsonform))
+[Django widgets](https://docs.djangoproject.com/en/5.2/ref/forms/widgets/) · [Schema and masked values](tests/test_widgets.py) · django-jsonform ([PyPI](https://pypi.org/project/django-jsonform/), [GitHub](https://github.com/bhch/django-jsonform))

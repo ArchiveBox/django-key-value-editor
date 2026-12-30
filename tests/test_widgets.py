@@ -66,7 +66,7 @@ class SessionForm(forms.Form):
 
 def sessions(request, prefix=None):
     saved = (
-        {"FILE_UPLOAD_PERMISSIONS": "0644", "DATA_UPLOAD_MAX_MEMORY_SIZE": 9007199254740993}
+        {"FILE_UPLOAD_PERMISSIONS": "0644", "DATA_UPLOAD_MAX_MEMORY_SIZE": 9007199254740993, "MEDIA_ROOT": ""}
         if prefix
         else {key: getattr(settings, key) for key in PROPERTIES}
     )
@@ -169,11 +169,17 @@ def test_masked_values():
 def test_prefixed_json_field(live_server):
     # Large JSON numbers and numeric-looking strings must survive an unrelated
     # edit through the browser even when JavaScript would change their type.
-    original = {"FILE_UPLOAD_PERMISSIONS": "0644", "DATA_UPLOAD_MAX_MEMORY_SIZE": 9007199254740993}
+    original = {"FILE_UPLOAD_PERMISSIONS": "0644", "DATA_UPLOAD_MAX_MEMORY_SIZE": 9007199254740993, "MEDIA_ROOT": ""}
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
         page.goto(live_server.url + "/uploads/")
+        editor = page.locator(".key-value-editor")
+        editor.evaluate("editor => editor.setConfigRow('MEDIA_ROOT', '')")
+        editor.evaluate("editor => editor.setConfigRow('FILE_UPLOAD_TEMP_DIR', '/tmp')")
+        expect(page.locator(".kv-value").last).to_have_value("/tmp")
+        editor.evaluate("editor => editor.setConfigRow('FILE_UPLOAD_TEMP_DIR', '')")
+        expect(page.locator(".kv-key")).to_have_count(4)
         page.locator(".kv-key").last.fill("FILE_UPLOAD_MAX_MEMORY_SIZE")
         page.locator(".kv-value").last.fill(str(settings.FILE_UPLOAD_MAX_MEMORY_SIZE))
         with page.expect_response(live_server.url + "/uploads/") as response:
