@@ -99,7 +99,6 @@
 #plugin-settings .config-presets button { display: block; min-width: 0; background: var(--body-bg, #fff); border: 1px solid var(--border-color, #d0d5dd); border-radius: 6px; color: var(--settings-muted); padding: 12px 8px; cursor: pointer; font-size: 12px; text-align: center; }
 #plugin-settings .config-presets button:hover { background: var(--darkened-bg, #f8f9fb); }
 #plugin-settings .config-presets button[aria-pressed="true"] { border-color: var(--settings-blue); background: color-mix(in srgb, var(--settings-blue) 6%, var(--body-bg, #fff)); color: var(--settings-text); box-shadow: none; }
-.config-presets .config-device { display: block; width: 32px; height: 30px; margin: 0 auto 6px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .config-presets small { display: block; margin-top: 3px; font-size: 9px; color: var(--settings-muted); white-space: nowrap; }
 .config-range { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--settings-muted); }
 #plugin-settings .config-range input[type="range"] { flex: 1; min-width: 40px; width: 0; padding: 0; margin: 0; accent-color: var(--settings-blue); height: 20px; border: 0; box-shadow: none; cursor: pointer; }
@@ -135,12 +134,6 @@
 #plugin-settings .config-editor-toolbar button { min-height: 32px; padding: 6px 10px; border: 1px solid var(--border-color, #d0d5dd); border-radius: 6px; background: var(--body-bg, #fff); font-size: 12px; color: var(--settings-muted); cursor: pointer; }
 :is(#plugin-settings, .key-value-editor) .plugin-config-control .config-editor textarea { border: 0; border-radius: 0; padding: 14px; background: transparent; min-height: 170px; font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; box-shadow: none; tab-size: 2; }
 .config-editor-footer { padding: 5px 12px; border-top: 1px solid var(--hairline-color, #e4e7ec); text-align: right; color: light-dark(#92959d, var(--muted, #c1c7d0)); font-size: 10px; }
-.config-window { display: block; width: 46px; height: 32px; margin: 0 auto 7px; border: 1px solid light-dark(#b5bac4, var(--muted, #c1c7d0)); border-radius: 5px; position: relative; box-shadow: 0 2px 4px #0000000a; }
-.config-window::before { content: ''; position: absolute; top: 6px; left: 5px; right: 5px; height: 1px; background: light-dark(#aeb4bf, var(--hint, #6b7280)); }
-.config-window::after { content: ''; position: absolute; top: 12px; left: 6px; width: 10px; height: 13px; border-radius: 2px; background: #8da4c44d; }
-.config-window-light { background: var(--body-bg, #fff); }
-.config-window-dark { background: #2e313b; border-color: #4b505d; }
-.config-window-auto { background: linear-gradient(90deg, var(--paper, #fff) 50%, #2e313b 50%); }
 #plugin-settings .config-editor-toolbar button:hover { background: var(--darkened-bg, #f8f9fb); border-color: var(--body-quiet-color, #667085); }
 @media (max-width: 700px) {
     #plugin-settings .plugin-settings-tabs [role="tab"], #plugin-settings .config-editor-toolbar button, #plugin-settings .plugin-card-main a.button { min-height: 44px; }

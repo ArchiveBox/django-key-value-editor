@@ -14,7 +14,7 @@
     }
 
     document.querySelectorAll('.plugin-config-form').forEach(settings => {
-        // URL rule editors have independent tablists inside the settings panels.
+        // Fields can have independent tablists inside the settings panels.
         const tablist = settings.querySelector('.plugin-settings-tabs');
         const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
         const search = settings.querySelector('input[type="search"]');
@@ -180,7 +180,7 @@
         // Wait for the quantity controls to take over their editable IDs.
         document.addEventListener('DOMContentLoaded', revealLinkedSetting, {once: true});
         window.addEventListener('hashchange', revealLinkedSetting);
-        settings.querySelectorAll('[data-provider-keys-link]').forEach(link => {
+        settings.querySelectorAll('.plugin-settings-links a[href^="#"]').forEach(link => {
             link.addEventListener('click', event => {
                 if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
                 selectSettingsPanel(link.hash.slice(1), true);
