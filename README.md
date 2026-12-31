@@ -6,12 +6,12 @@
 
 🗝️ Build searchable settings panels or edit a JSON object in a Django form. A JSON Schema describes each setting once. Both views use the same labels, switches, dropdowns, sliders and unit selectors.
 
-![Django session settings with searchable tabs, a lifetime slider and switches](docs/images/panels.png)
+![Django session settings with searchable tabs, a lifetime slider and switches](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/panels.png)
 
-- **Settings panels** group related options into tabs. [Build fields with `config_field()`](tests/test_widgets.py#L101) and pass `plugin_groups` to [the panel template](django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html).
+- **Settings panels** group related options into tabs. [Build fields with `config_field()`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py#L101) and pass `plugin_groups` to [the panel template](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html).
 - **JSON fields** show the saved values by name. Choose **+ Add row** to enter a custom key.
 
-![A Django session settings form with typed fields and a masked secret key](docs/images/settings.png)
+![A Django session settings form with typed fields and a masked secret key](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/settings.png)
 
 1. **Install**
 
@@ -72,19 +72,19 @@ flowchart LR
 - `KeyValueWidget(schema=...)` selects controls from the schema’s `properties`.
 - `can_remove=True` lets people remove saved entries. By default, only new rows have a remove button.
 
-![Editable custom keys and a file upload limit with its details expanded](docs/images/custom.png)
+![Editable custom keys and a file upload limit with its details expanded](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/custom.png)
 
 - `additionalProperties: false` limits the editor to known keys. Validate submitted values in the Django form.
 - `unit` accepts `s`, `ms` or `B`. Users can choose display units while the stored values keep their original units.
 
-![Choosing hours for the reset link and MiB for file uploads](docs/images/units.png)
+![Choosing hours for the reset link and MiB for file uploads](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/units.png)
 
 - `writeOnly: true` masks sensitive values.
 - `restore_masked_config_values` preserves an existing secret when the input stays blank. Deleting the row removes the key.
 
-<img src="docs/images/mobile.png" alt="A negative session lifetime highlighted on a phone-sized screen" width="390">
+<img src="https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/mobile.png" alt="A negative session lifetime highlighted on a phone-sized screen" width="390">
 
-[Django widgets](https://docs.djangoproject.com/en/5.2/ref/forms/widgets/) · [Schema and masked values](tests/test_widgets.py) · django-jsonform ([PyPI](https://pypi.org/project/django-jsonform/), [GitHub](https://github.com/bhch/django-jsonform))
+[Django widgets](https://docs.djangoproject.com/en/5.2/ref/forms/widgets/) · [Schema and masked values](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py) · django-jsonform ([PyPI](https://pypi.org/project/django-jsonform/), [GitHub](https://github.com/bhch/django-jsonform))
 
 ## API Reference
 
@@ -92,26 +92,26 @@ flowchart LR
 
 ### `django_key_value_editor/plugin_config_grid.html`
 
-Include the [settings panels](django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html) inside a form.
+Include the [settings panels](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html) inside a form.
 Pass `plugin_groups` with a `field_name` and a `plugins` list per group. Each panel needs a `name`, `label` and
 `config_fields` built with [`config_field`](#config_field). Set `selected` on the first panel to display.
 
-Load the [panel assets](tests/test_widgets.py#L141) for tabs, search and units. The browser updates the form controls
+Load the [panel assets](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py#L141) for tabs, search and units. The browser updates the form controls
 as people edit. Your view validates and saves the submitted values.
 
 ### `plugins/config_field.html`
 
-Extend the [field template](django_key_value_editor/templates/plugins/config_field.html) to customize `label`, `widget` or `help`.
+Extend the [field template](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/templates/plugins/config_field.html) to customize `label`, `widget` or `help`.
 Override the panel's `fields` block to choose a different template for individual settings.
 
 ### `plugins/config_editor.html`
 
-Use the [text editor](django_key_value_editor/templates/plugins/config_editor.html) for multiline settings.
+Use the [text editor](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/templates/plugins/config_editor.html) for multiline settings.
 It replaces the `widget` block with a text area and keeps the field’s label and help text.
 
 ### `config_field`
 
-[`from django_key_value_editor.fields import config_field`](django_key_value_editor/fields.py#L42)
+[`from django_key_value_editor.fields import config_field`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L42)
 
 Call once per setting in your view to build the `config_fields` list for a settings panel.
 
@@ -127,7 +127,7 @@ config_field(
 
 ### `KeyValueWidget`
 
-[`from django_key_value_editor.widgets import KeyValueWidget`](django_key_value_editor/widgets.py#L14)
+[`from django_key_value_editor.widgets import KeyValueWidget`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L14)
 
 Use this widget on a Django `JSONField` to edit a saved dictionary as rows of settings.
 
@@ -144,7 +144,7 @@ KeyValueWidget(
 
 ### `restore_masked_config_values`
 
-[`from django_key_value_editor.widgets import restore_masked_config_values`](django_key_value_editor/widgets.py#L170)
+[`from django_key_value_editor.widgets import restore_masked_config_values`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L170)
 
 Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the old values as `stored`.
 
