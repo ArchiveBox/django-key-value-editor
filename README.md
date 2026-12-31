@@ -4,7 +4,13 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🗝️ Build searchable settings panels or edit a JSON object in a Django form. A JSON Schema describes each setting once. Both views use the same labels, switches, dropdowns, sliders and unit selectors.
+🗝️ **Give people a settings form they can edit without writing JSON.** A JSON Schema describes each setting’s name, type and allowed values. Use it for a searchable settings page or a single dictionary saved through a Django form.
+
+- **Find a setting** by searching across tabs, or link directly to a field such as `#id_SESSION_COOKIE_SECURE`.
+- **Choose the right control.** Show switches for yes/no options, dropdowns for choices, sliders for bounded numbers and multiple selections for lists of choices.
+- **Compare values.** Show readable names and descriptions first. Expand **Details** for the key, current value and default.
+- **Edit limits in familiar units.** Set a duration in hours or an upload limit in MiB while storing seconds or bytes.
+- **Keep saved secrets private.** Show a blank password input and preserve the saved value until someone replaces it.
 
 ![Django session settings with searchable tabs, a lifetime slider and switches](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/panels.png)
 
@@ -62,29 +68,26 @@
    </form>
    ```
 
-```mermaid
-flowchart LR
-    A["Stored JSON"] --> B["Editable rows"]
-    C["JSON Schema"] --> B
-    B --> D["Django JSONField"]
-```
-
-- `KeyValueWidget(schema=...)` selects controls from the schema’s `properties`.
+- **+ Add row** suggests keys from `properties`. Pick a known setting to get its usual control, or enter a custom key and value.
 - `can_remove=True` lets people remove saved entries. By default, only new rows have a remove button.
 
 ![Editable custom keys and a file upload limit with its details expanded](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/custom.png)
 
-- `additionalProperties: false` limits the editor to known keys. Validate submitted values in the Django form.
+- Set `additionalProperties` to `false` in the schema to limit new rows to listed keys. Validate submitted values in the Django form.
 - `unit` accepts `s`, `ms` or `B`. Users can choose display units while the stored values keep their original units.
 
 ![Choosing hours for the reset link and MiB for file uploads](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/units.png)
 
-- `writeOnly: true` masks sensitive values.
+- Set `writeOnly` to `true` for a secret. Use `docs_url` for a link to the setting’s documentation.
 - `restore_masked_config_values` preserves an existing secret when the input stays blank. Deleting the row removes the key.
+
+The editor highlights values outside the allowed range as people type. For a session lifetime, set `minimum` to `0` to flag negative durations.
 
 <img src="https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/mobile.png" alt="A negative session lifetime highlighted on a phone-sized screen" width="390">
 
 [Django widgets](https://docs.djangoproject.com/en/5.2/ref/forms/widgets/) · [Schema and masked values](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py) · django-jsonform ([PyPI](https://pypi.org/project/django-jsonform/), [GitHub](https://github.com/bhch/django-jsonform))
+
+[ArchiveBox settings fields](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/core/templatetags/core_tags.py) · [Admin forms](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/base_models/admin.py)
 
 ## API Reference
 
@@ -118,11 +121,19 @@ Call once per setting in your view to build the `config_fields` list for a setti
 The JSON Schema property selects a control and supplies its label and default. The control displays `current_value`.
 When the form is submitted, read the value under `input_name` or, by default, `config_key`, then validate and save it.
 
+[Build a Sessions tab](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py#L101-L155) with an editable duration. Pass `plugin_groups` to the panel template.
+
 ```python
-config_field(
-    config_key, prop_schema, current_value, *, input_name=None, label=None,
-    is_sensitive=False,
+from django.conf import settings
+from django_key_value_editor.fields import config_field
+
+age = config_field(
+    "SESSION_COOKIE_AGE",
+    {"title": "Session lifetime", "type": "integer", "minimum": 0, "maximum": 2592000, "unit": "s"},
+    settings.SESSION_COOKIE_AGE,
 )
+sessions = {"name": "sessions", "label": "Sessions", "selected": True, "config_fields": [age]}
+plugin_groups = [{"field_name": "settings", "plugins": [sessions]}]
 ```
 
 ### `KeyValueWidget`
@@ -135,10 +146,13 @@ Django renders the saved values using labels and controls from `schema`. The bro
 JSON field for validation on submit. Set `can_remove=True` to allow deleting saved rows. For secrets marked
 `writeOnly`, call [`restore_masked_config_values`](#restore_masked_config_values) before saving.
 
+Pass `excluded_keys` to leave settings managed elsewhere out of the editor. The widget omits them from the submitted dictionary.
+
 ```python
-KeyValueWidget(
-    attrs=None, *, can_remove=False, schema=None, is_sensitive=None,
-    excluded_keys=frozenset(),
+widget = KeyValueWidget(
+    schema=schema,
+    excluded_keys=frozenset({"DATABASES"}),
+    is_sensitive=lambda key: key == "SECRET_KEY",
 )
 ```
 
@@ -151,4 +165,11 @@ Call after validating a settings form and before saving it. Pass the submitted d
 The returned dictionary keeps the previous value for a key marked by `is_sensitive` when the user leaves it blank
 or submits the mask. Removing the row removes the key.
 
-`restore_masked_config_values(config, stored, *, is_sensitive: Callable[[str], bool])`
+```python
+from django_key_value_editor.widgets import restore_masked_config_values
+
+if form.is_valid():
+    updated = restore_masked_config_values(
+        form.cleaned_data["config"], stored, is_sensitive=lambda key: key == "SECRET_KEY",
+    )
+```
