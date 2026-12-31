@@ -170,6 +170,8 @@ from django_key_value_editor.widgets import restore_masked_config_values
 
 if form.is_valid():
     updated = restore_masked_config_values(
-        form.cleaned_data["config"], stored, is_sensitive=lambda key: key == "SECRET_KEY",
+        form.cleaned_data["config"],
+        stored,
+        is_sensitive=lambda key: key == "SECRET_KEY",
     )
 ```
