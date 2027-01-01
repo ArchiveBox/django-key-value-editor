@@ -40,10 +40,27 @@ def jsonish(value: Any) -> str:
 
 
 def config_field(config_key, prop_schema, current_value, *, input_name=None, label=None, is_sensitive=False):
-    """Call once per setting in your view to build the `config_fields` list for a settings panel.
+    """Call once per setting in the view to build the `config_fields` list for a settings panel.
 
-    The JSON Schema property selects a control and supplies its label and default. The control displays `current_value`.
-    When the form is submitted, read the value under `input_name` or, by default, `config_key`, then validate and save it.
+    The JSON Schema property selects a control and supplies its label and default. The control displays
+    `current_value`.
+    When the form is submitted, read the value under `input_name` or, by default, `config_key`, then validate and
+    save it.
+
+    [Build a Sessions tab](tests/test_widgets.py) with an editable duration. Pass `plugin_groups` to the panel template.
+
+    ```python
+    from django.conf import settings
+    from django_key_value_editor.fields import config_field
+
+    age = config_field(
+        "SESSION_COOKIE_AGE",
+        {"title": "Session lifetime", "type": "integer", "minimum": 0, "maximum": 2592000, "unit": "s"},
+        settings.SESSION_COOKIE_AGE,
+    )
+    sessions = {"name": "sessions", "label": "Sessions", "selected": True, "config_fields": [age]}
+    plugin_groups = [{"field_name": "settings", "plugins": [sessions]}]
+    ```
     """
     input_name = input_name or config_key
     if "anyOf" in prop_schema:

@@ -17,6 +17,17 @@ class KeyValueWidget(forms.Widget):
     Django renders the saved values using labels and controls from `schema`. The browser collects edits into a single
     JSON field for validation on submit. Set `can_remove=True` to allow deleting saved rows. For secrets marked
     `writeOnly`, call `restore_masked_config_values` before saving.
+
+    Pass `excluded_keys` to leave settings managed elsewhere out of the editor. The widget omits them from the
+    submitted dictionary.
+
+    ```python
+    widget = KeyValueWidget(
+        schema=schema,
+        excluded_keys=frozenset({"DATABASES"}),
+        is_sensitive=lambda key: key == "SECRET_KEY",
+    )
+    ```
     """
 
     lazy_options = False
@@ -168,10 +179,22 @@ class KeyValueWidget(forms.Widget):
 
 
 def restore_masked_config_values(config, stored, *, is_sensitive: Callable[[str], bool]):
-    """Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the old values as `stored`.
+    """Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the
+    old values as `stored`.
 
     The returned dictionary keeps the previous value for a key marked by `is_sensitive` when the user leaves it blank
     or submits the mask. Removing the row removes the key.
+
+    ```python
+    from django_key_value_editor.widgets import restore_masked_config_values
+
+    if form.is_valid():
+        updated = restore_masked_config_values(
+            form.cleaned_data["config"],
+            stored,
+            is_sensitive=lambda key: key == "SECRET_KEY",
+        )
+    ```
     """
 
     return {

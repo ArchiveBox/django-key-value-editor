@@ -2,10 +2,10 @@
 
 Include the [settings panels](django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html) inside a form.
 Pass `plugin_groups` with a `field_name` and a `plugins` list per group. Each panel needs a `name`, `label` and
-`config_fields` built with [`config_field`](#config_field). Set `selected` on the first panel to display.
+`config_fields` built with `config_field`. Set `selected` on the first panel to display.
 
-Load the [panel assets](tests/test_widgets.py#L141) for tabs, search and units. The browser updates the form controls
-as people edit. Your view validates and saves the submitted values.
+Load the [panel assets](tests/test_widgets.py) for tabs, search and units. The browser updates the form controls
+as people edit. The Django view validates and saves the submitted values.
 
 ### `plugins/config_field.html`
 

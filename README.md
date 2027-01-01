@@ -97,9 +97,9 @@ The editor highlights values outside the allowed range as people type.
 
 Include the [settings panels](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html) inside a form.
 Pass `plugin_groups` with a `field_name` and a `plugins` list per group. Each panel needs a `name`, `label` and
-`config_fields` built with [`config_field`](#config_field). Set `selected` on the first panel to display.
+`config_fields` built with `config_field`. Set `selected` on the first panel to display.
 
-Load the [panel assets](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py#L141) for tabs, search and units. The browser updates the form controls
+Load the [panel assets](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py) for tabs, search and units. The browser updates the form controls
 as people edit. The Django view validates and saves the submitted values.
 
 ### `plugins/config_field.html`
@@ -118,10 +118,12 @@ It replaces the `widget` block with a text area and keeps the field’s label an
 
 Call once per setting in the view to build the `config_fields` list for a settings panel.
 
-The JSON Schema property selects a control and supplies its label and default. The control displays `current_value`.
-When the form is submitted, read the value under `input_name` or, by default, `config_key`, then validate and save it.
+The JSON Schema property selects a control and supplies its label and default. The control displays
+`current_value`.
+When the form is submitted, read the value under `input_name` or, by default, `config_key`, then validate and
+save it.
 
-[Build a Sessions tab](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py#L101-L155) with an editable duration. Pass `plugin_groups` to the panel template.
+[Build a Sessions tab](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py) with an editable duration. Pass `plugin_groups` to the panel template.
 
 ```python
 from django.conf import settings
@@ -136,6 +138,13 @@ sessions = {"name": "sessions", "label": "Sessions", "selected": True, "config_f
 plugin_groups = [{"field_name": "settings", "plugins": [sessions]}]
 ```
 
+```python
+config_field(
+    config_key, prop_schema, current_value, *, input_name=None, label=None,
+    is_sensitive=False,
+)
+```
+
 ### `KeyValueWidget`
 
 [`from django_key_value_editor.widgets import KeyValueWidget`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L14)
@@ -146,7 +155,8 @@ Django renders the saved values using labels and controls from `schema`. The bro
 JSON field for validation on submit. Set `can_remove=True` to allow deleting saved rows. For secrets marked
 `writeOnly`, call [`restore_masked_config_values`](#restore_masked_config_values) before saving.
 
-Pass `excluded_keys` to leave settings managed elsewhere out of the editor. The widget omits them from the submitted dictionary.
+Pass `excluded_keys` to leave settings managed elsewhere out of the editor. The widget omits them from the
+submitted dictionary.
 
 ```python
 widget = KeyValueWidget(
@@ -156,11 +166,19 @@ widget = KeyValueWidget(
 )
 ```
 
+```python
+KeyValueWidget(
+    attrs=None, *, can_remove=False, schema=None, is_sensitive=None,
+    excluded_keys=frozenset(),
+)
+```
+
 ### `restore_masked_config_values`
 
-[`from django_key_value_editor.widgets import restore_masked_config_values`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L170)
+[`from django_key_value_editor.widgets import restore_masked_config_values`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L181)
 
-Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the old values as `stored`.
+Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the
+old values as `stored`.
 
 The returned dictionary keeps the previous value for a key marked by `is_sensitive` when the user leaves it blank
 or submits the mask. Removing the row removes the key.
@@ -175,3 +193,5 @@ if form.is_valid():
         is_sensitive=lambda key: key == "SECRET_KEY",
     )
 ```
+
+`restore_masked_config_values(config, stored, *, is_sensitive: Callable[[str], bool])`
