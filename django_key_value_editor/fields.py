@@ -165,9 +165,10 @@ def _render_stock_config_field(field_template, values_json, language):
 
 
 def render_config_field(values, *, templates=("plugins/config_field.html",), context=None, cache=True, **extra):
-    # Return HTML for a settings row. Pass the result of `config_field` under the `field` key in `values`.
-    #
-    # Set `cache=False` for private values. Custom templates receive the surrounding template context when supplied.
+    """Return HTML for a settings row. Pass the result of `config_field` under the `field` key in `values`.
+
+    Set `cache=False` for private values. Custom templates receive the surrounding template context when supplied.
+    """
     if (
         cache
         and not settings.DEBUG

@@ -91,7 +91,7 @@ The editor highlights values outside the allowed range as people type.
 
 ## API Reference
 
-[`django_key_value_editor/plugin_config_grid.html`](#django_key_value_editorplugin_config_gridhtml) · [`plugins/config_field.html`](#pluginsconfig_fieldhtml) · [`plugins/config_editor.html`](#pluginsconfig_editorhtml) · [`config_field`](#config_field) · [`KeyValueWidget`](#keyvaluewidget) · [`restore_masked_config_values`](#restore_masked_config_values)
+[`django_key_value_editor/plugin_config_grid.html`](#django_key_value_editorplugin_config_gridhtml) · [`plugins/config_field.html`](#pluginsconfig_fieldhtml) · [`plugins/config_editor.html`](#pluginsconfig_editorhtml) · [`config_label`](#config_label) · [`schema_types`](#schema_types) · [`schema_enum`](#schema_enum) · [`jsonish`](#jsonish) · [`config_field`](#config_field) · [`render_config_field`](#render_config_field) · [`KeyValueWidget`](#keyvaluewidget) · [`restore_masked_config_values`](#restore_masked_config_values)
 
 ### `django_key_value_editor/plugin_config_grid.html`
 
@@ -112,15 +112,44 @@ Override the panel's `fields` block to choose a different template for individua
 Use the [text editor](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/templates/plugins/config_editor.html) for multiline settings.
 It replaces the `widget` block with a text area and keeps the field’s label and help text.
 
+### `config_label`
+
+[`from django_key_value_editor.fields import config_label`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L13)
+
+```python
+def config_label(name: str) -> str: ...
+```
+
+### `schema_types`
+
+[`from django_key_value_editor.fields import schema_types`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L22)
+
+```python
+def schema_types(schema: Mapping[str, Any]) -> list[str]: ...
+```
+
+### `schema_enum`
+
+[`from django_key_value_editor.fields import schema_enum`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L31)
+
+```python
+def schema_enum(schema: Mapping[str, Any]): ...
+```
+
+### `jsonish`
+
+[`from django_key_value_editor.fields import jsonish`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L36)
+
+```python
+def jsonish(value: Any) -> str: ...
+```
+
 ### `config_field`
 
 [`from django_key_value_editor.fields import config_field`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L42)
 
-```text
-def config_field(
-    config_key, prop_schema, current_value, *, input_name=None, label=None,
-    is_sensitive=False,
-): ...
+```python
+def config_field(config_key, prop_schema, current_value, *, input_name=None, label=None, is_sensitive=False): ...
 ```
 
 Call once per setting in the view to build the `config_fields` list for a settings panel.
@@ -145,27 +174,42 @@ sessions = {"name": "sessions", "label": "Sessions", "selected": True, "config_f
 plugin_groups = [{"field_name": "settings", "plugins": [sessions]}]
 ```
 
+### `render_config_field`
+
+[`from django_key_value_editor.fields import render_config_field`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L167)
+
+```python
+def render_config_field(values, *, templates=("plugins/config_field.html",), context=None, cache=True, **extra): ...
+```
+
+Return HTML for a settings row. Pass the result of [`config_field`](#config_field) under the `field` key in `values`.
+
+Set `cache=False` for private values. Custom templates receive the surrounding template context when supplied.
+
 ### `KeyValueWidget`
 
 [`from django_key_value_editor.widgets import KeyValueWidget`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L14)
 
-```text
+```python
 class KeyValueWidget(forms.Widget):
     def __init__(
-        self, attrs=None, *, can_remove: bool = False,
+        self,
+        attrs=None,
+        *,
+        can_remove: bool = False,
         schema: Mapping[str, Any] | None = None,
         is_sensitive: Callable[[str], bool] | None = None,
         excluded_keys: frozenset[str] = frozenset(),
     ): ...
+
     @classmethod
     def render_options(cls, properties, excluded_keys, is_sensitive): ...
+
     def render(
-        self, name: str, value: object, attrs: Mapping[str, str] | None = None,
-        renderer: BaseRenderer | None = None,
+        self, name: str, value: object, attrs: Mapping[str, str] | None = None, renderer: BaseRenderer | None = None
     ) -> SafeString: ...
-    def value_from_datadict(
-        self, data: QueryDict | Mapping[str, object], files: object, name: str,
-    ) -> str: ...
+
+    def value_from_datadict(self, data: QueryDict | Mapping[str, object], files: object, name: str) -> str: ...
 ```
 
 Use this widget on a Django `JSONField` to edit a saved dictionary as rows of settings.
@@ -189,10 +233,8 @@ widget = KeyValueWidget(
 
 [`from django_key_value_editor.widgets import restore_masked_config_values`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L181)
 
-```text
-def restore_masked_config_values(
-    config, stored, *, is_sensitive: Callable[[str], bool],
-): ...
+```python
+def restore_masked_config_values(config, stored, *, is_sensitive: Callable[[str], bool]): ...
 ```
 
 Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the
