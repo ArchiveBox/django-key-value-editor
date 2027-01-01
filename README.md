@@ -116,6 +116,13 @@ It replaces the `widget` block with a text area and keeps the field’s label an
 
 [`from django_key_value_editor.fields import config_field`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L42)
 
+```text
+def config_field(
+    config_key, prop_schema, current_value, *, input_name=None, label=None,
+    is_sensitive=False,
+): ...
+```
+
 Call once per setting in the view to build the `config_fields` list for a settings panel.
 
 The JSON Schema property selects a control and supplies its label and default. The control displays
@@ -138,16 +145,28 @@ sessions = {"name": "sessions", "label": "Sessions", "selected": True, "config_f
 plugin_groups = [{"field_name": "settings", "plugins": [sessions]}]
 ```
 
-```text
-config_field(
-    config_key, prop_schema, current_value, *, input_name=None, label=None,
-    is_sensitive=False,
-)
-```
-
 ### `KeyValueWidget`
 
 [`from django_key_value_editor.widgets import KeyValueWidget`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L14)
+
+```text
+class KeyValueWidget(forms.Widget):
+    def __init__(
+        self, attrs=None, *, can_remove: bool = False,
+        schema: Mapping[str, Any] | None = None,
+        is_sensitive: Callable[[str], bool] | None = None,
+        excluded_keys: frozenset[str] = frozenset(),
+    ): ...
+    @classmethod
+    def render_options(cls, properties, excluded_keys, is_sensitive): ...
+    def render(
+        self, name: str, value: object, attrs: Mapping[str, str] | None = None,
+        renderer: BaseRenderer | None = None,
+    ) -> SafeString: ...
+    def value_from_datadict(
+        self, data: QueryDict | Mapping[str, object], files: object, name: str,
+    ) -> str: ...
+```
 
 Use this widget on a Django `JSONField` to edit a saved dictionary as rows of settings.
 
@@ -166,16 +185,15 @@ widget = KeyValueWidget(
 )
 ```
 
-```text
-KeyValueWidget(
-    attrs=None, *, can_remove=False, schema=None, is_sensitive=None,
-    excluded_keys=frozenset(),
-)
-```
-
 ### `restore_masked_config_values`
 
 [`from django_key_value_editor.widgets import restore_masked_config_values`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/widgets.py#L181)
+
+```text
+def restore_masked_config_values(
+    config, stored, *, is_sensitive: Callable[[str], bool],
+): ...
+```
 
 Call after validating a settings form and before saving it. Pass the submitted dictionary as `config` and the
 old values as `stored`.
@@ -193,5 +211,3 @@ if form.is_valid():
         is_sensitive=lambda key: key == "SECRET_KEY",
     )
 ```
-
-`restore_masked_config_values(config, stored, *, is_sensitive: Callable[[str], bool])`
