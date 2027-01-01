@@ -138,7 +138,7 @@ sessions = {"name": "sessions", "label": "Sessions", "selected": True, "config_f
 plugin_groups = [{"field_name": "settings", "plugins": [sessions]}]
 ```
 
-```python
+```text
 config_field(
     config_key, prop_schema, current_value, *, input_name=None, label=None,
     is_sensitive=False,
@@ -166,7 +166,7 @@ widget = KeyValueWidget(
 )
 ```
 
-```python
+```text
 KeyValueWidget(
     attrs=None, *, can_remove=False, schema=None, is_sensitive=None,
     excluded_keys=frozenset(),
