@@ -4,18 +4,18 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🗝️ **Give people a settings form they can edit without writing JSON.** A JSON Schema describes each setting’s name, type and allowed values. Use it for a searchable settings page or a single dictionary saved through a Django form.
+🗝️ **Edit JSON settings in a Django form with readable names, descriptions and controls.**
 
-- **Find a setting** by searching across tabs, or link directly to a field such as `#id_SESSION_COOKIE_SECURE`.
-- **Choose the right control.** Show switches for yes/no options, dropdowns for choices, sliders for bounded numbers and multiple selections for lists of choices.
-- **Compare values.** Show readable names and descriptions first. Expand **Details** for the key, current value and default.
-- **Edit limits in familiar units.** Set a duration in hours or an upload limit in MiB while storing seconds or bytes.
-- **Keep saved secrets private.** Show a blank password input and preserve the saved value until someone replaces it.
+- Search across tabs or link directly to a setting.
+- Choose values with switches, dropdowns and sliders.
+- Enter durations and file sizes in familiar units.
+- Compare current values with defaults.
+- Keep stored passwords hidden.
 
 ![Django session settings with searchable tabs, a lifetime slider and switches](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/panels.png)
 
-- **Settings panels** group related options into tabs. [Build fields with `config_field()`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py#L101) and pass `plugin_groups` to [the panel template](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/templates/django_key_value_editor/plugin_config_grid.html).
-- **JSON fields** show the saved values by name. Choose **+ Add row** to enter a custom key.
+- **Settings panels** group related options in tabs. [Field options](#config_field) · [Panel template](#django_key_value_editorplugin_config_gridhtml)
+- **JSON fields** let people edit individual entries and add custom keys with **+ Add row**.
 
 ![A Django session settings form with typed fields and a masked secret key](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/settings.png)
 
@@ -68,20 +68,20 @@
    </form>
    ```
 
-- **+ Add row** suggests keys from `properties`. Pick a known setting to get its usual control, or enter a custom key and value.
-- `can_remove=True` lets people remove saved entries. By default, only new rows have a remove button.
+- **+ Add row** accepts a suggested setting or a custom key and value.
+- `can_remove=True` adds a remove button to saved entries.
 
 ![Editable custom keys and a file upload limit with its details expanded](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/custom.png)
 
 - Set `additionalProperties` to `false` in the schema to limit new rows to listed keys. Validate submitted values in the Django form.
-- `unit` accepts `s`, `ms` or `B`. Users can choose display units while the stored values keep their original units.
+- `unit` sets the saved unit to seconds (`s`), milliseconds (`ms`) or bytes (`B`).
 
 ![Choosing hours for the reset link and MiB for file uploads](https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/units.png)
 
 - Set `writeOnly` to `true` for a secret. Use `docs_url` for a link to the setting’s documentation.
 - `restore_masked_config_values` preserves an existing secret when the input stays blank. Deleting the row removes the key.
 
-The editor highlights values outside the allowed range as people type. For a session lifetime, set `minimum` to `0` to flag negative durations.
+The editor highlights values outside the allowed range as people type.
 
 <img src="https://raw.githubusercontent.com/ArchiveBox/django-key-value-editor/main/docs/images/mobile.png" alt="A negative session lifetime highlighted on a phone-sized screen" width="390">
 
@@ -100,7 +100,7 @@ Pass `plugin_groups` with a `field_name` and a `plugins` list per group. Each pa
 `config_fields` built with [`config_field`](#config_field). Set `selected` on the first panel to display.
 
 Load the [panel assets](https://github.com/ArchiveBox/django-key-value-editor/blob/main/tests/test_widgets.py#L141) for tabs, search and units. The browser updates the form controls
-as people edit. Your view validates and saves the submitted values.
+as people edit. The Django view validates and saves the submitted values.
 
 ### `plugins/config_field.html`
 
@@ -116,7 +116,7 @@ It replaces the `widget` block with a text area and keeps the field’s label an
 
 [`from django_key_value_editor.fields import config_field`](https://github.com/ArchiveBox/django-key-value-editor/blob/main/django_key_value_editor/fields.py#L42)
 
-Call once per setting in your view to build the `config_fields` list for a settings panel.
+Call once per setting in the view to build the `config_fields` list for a settings panel.
 
 The JSON Schema property selects a control and supplies its label and default. The control displays `current_value`.
 When the form is submitted, read the value under `input_name` or, by default, `config_key`, then validate and save it.
