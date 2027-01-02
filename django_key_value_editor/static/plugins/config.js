@@ -17,6 +17,12 @@
         // Fields can have independent tablists inside the settings panels.
         const tablist = settings.querySelector('.plugin-settings-tabs');
         const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+        // Only tabs belong in a tablist. Keep switches beside their tabs visually
+        // while exposing them as separate controls in the settings sidebar.
+        const switches = Array.from(tablist.querySelectorAll('.plugin-sidebar-toggle'));
+        if (switches.length) {
+            tablist.closest('.plugin-settings-sidebar').setAttribute('aria-owns', switches.map(input => input.id).join(' '));
+        }
         const search = settings.querySelector('input[type="search"]');
         const empty = settings.querySelector('.plugin-settings-empty');
         const panelFor = tab => document.getElementById(tab.getAttribute('aria-controls'));

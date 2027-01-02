@@ -1,6 +1,6 @@
 <section id="plugin-settings" class="plugin-config-form" aria-label="Settings">
     {% for key in plugin_groups.0.changed_keys %}<input type="hidden" name="settings_changed" value="{{ key }}">{% endfor %}
-    <aside class="plugin-settings-sidebar">
+    <aside class="plugin-settings-sidebar" aria-label="Plugin settings">
         {% if not hide_settings_heading %}<div class="plugin-settings-sidebar-heading">Settings</div>{% endif %}
         <div class="plugin-settings-search">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg>
@@ -16,7 +16,7 @@
                     {{ plugin.label }}
                 </button>
                 {% if group.show_selectors or plugin.enabled_field %}
-                <input type="checkbox" role="switch" class="plugin-sidebar-toggle" disabled{% if plugin.enabled_field.environment %} data-environment{% endif %} data-plugin="{{ plugin.name }}" aria-label="Enable {{ plugin.name }} from sidebar" {% if group.show_selectors and plugin.checked or not group.show_selectors and plugin.enabled_field.checked %}checked{% endif %}>
+                <input type="checkbox" role="switch" class="plugin-sidebar-toggle" id="plugin-toggle-{{ group.field_name }}-{{ plugin.name }}" disabled{% if plugin.enabled_field.environment %} data-environment{% endif %} data-plugin="{{ plugin.name }}" aria-label="Enable {{ plugin.name }} from sidebar" {% if group.show_selectors and plugin.checked or not group.show_selectors and plugin.enabled_field.checked %}checked{% endif %}>
                 {% endif %}
                 </div>
                 {% endfor %}
